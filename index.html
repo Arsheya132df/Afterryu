@@ -133,7 +133,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  <div class="top-actions"><span class="pill" data-i18n="beta">نسخهٔ پیش‌نمایش</span><button class="ghost" id="langBtn">EN</button><button class="ghost" id="themeBtn">☼ <span data-i18n="theme">تم</span></button><button id="newBtn">＋ <span data-i18n="new">پروژه جدید</span></button><button id="saveProjectBtn">💾 <span>ذخیره پروژه</span></button><button id="openProjectBtn">📂 <span>بازکردن پروژه</span></button><input id="projectFileInput" class="file-input" type="file" accept=".afterryu,.json,application/json"><button class="primary" id="exportBtn">⇧ <span data-i18n="export">خروجی</span></button></div>
 </header>
 <nav class="mobile-tabs"><button onclick="document.getElementById('toolsPanel').scrollIntoView({behavior:'smooth'})">ابزارها</button><button onclick="document.getElementById('timelinePanel').scrollIntoView({behavior:'smooth'})">تایم‌لاین</button><button onclick="document.getElementById('layersPanel').scrollIntoView({behavior:'smooth'})">لایه‌ها</button></nav>
-<nav class="hub-nav" aria-label="راهنما و جامعه"><button data-hub="learn">🎓 آموزش</button><button data-hub="community">👥 انجمن</button><button data-hub="presets">⭐ امتیاز پریست</button><button data-hub="report">⚑ گزارش محتوا</button><button data-hub="support">✉ پشتیبانی</button><button data-hub="plans">◇ پلن‌ها</button><button data-hub="roadmap">🧭 وضعیت ۱۷ بخش</button></nav>
+<nav class="hub-nav" aria-label="راهنما و جامعه"><button data-hub="learn">🎓 آموزش</button><button data-hub="community">👥 انجمن</button><button data-hub="presets">⭐ امتیاز پریست</button><button data-hub="report">⚑ گزارش محتوا</button><button data-hub="support">✉ پشتیبانی</button><button data-hub="plans">◇ پلن‌ها</button><button data-hub="roadmap">🧭 وضعیت ۱۷ بخش</button><button data-hub="cloud">☁️ فضای ابری</button></nav>
 <div class="layout">
 <aside class="panel" id="toolsPanel"><div class="panel-head"><span data-i18n="tools">ابزارهای ویرایش</span><span>✦</span></div><div class="panel-body">
  <div class="section-title" data-i18n="import">ورود فایل</div><button class="primary" style="width:100%" id="uploadBtn">＋ <span data-i18n="upload">بارگذاری تصویر یا ویدیو</span></button><input class="file-input" id="fileInput" type="file" accept="image/*,video/*">
@@ -174,12 +174,14 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 </div>
 <div class="modal" id="exportModal"><div class="modal-card"><h2 data-i18n="exportReady">آماده‌سازی خروجی</h2><p data-i18n="exportInfo">این نسخه، پیش‌نمایش رابط کاربری است. موتور رندر و خروجی نهایی ویدیو در مرحله بعدی توسعه اضافه می‌شود.</p><button class="primary" id="closeModal" data-i18n="understood">متوجه شدم</button></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
 <script>
 /* Afterryu browser animation engine v1.1 */
 (()=>{
  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
  const canvas=$('#preview'),stage=$('#stage'),ctx=canvas.getContext('2d',{alpha:false});
  const state={asset:null,kind:'none',video:null,playing:false,t:0,duration:10,last:0,keys:[],effects:new Set(),raf:0,recording:false,tool:'select',layers:3,lang:'fa'};
+ let cloudClient=null,cloudUser=null,cloudCurrentProjectId=null;
  canvas.width=1280;canvas.height=720;
  const words={
   en:{tagline:'Manga animation & AMV creative studio',beta:'Preview build',theme:'Theme',new:'New project',export:'Export',tools:'Editing tools',import:'Import media',upload:'Import image or video',editTools:'Core tools',select:'Select',crop:'Crop',brush:'Brush',mask:'Mask',animate:'Animate',text:'Text',motion:'Motion',color:'Color',quick:'Quick actions',addLayer:'Add layer',keyframe:'Add keyframe',untitled:'Untitled project',dropTitle:'Bring your idea to life',dropDesc:'Import an image or video to begin editing.',chooseFile:'Choose file',noFile:'No file selected',timeline:'Multi-layer timeline',play:'Play',imageTrack:'Main image',motionTrack:'Motion',effectTrack:'Effects',audioTrack:'Audio / music',layers:'Layers',baseLayer:'Main image',motionLayer:'Hair motion',fxLayer:'Light effect',properties:'Motion settings',speed:'Animation speed',intensity:'Motion intensity',opacity:'Layer opacity',resolution:'Export quality',effects:'Cinematic effects',glow:'Glow',electric:'Electric',fire:'Fire',energy:'Energy',blur:'Motion blur',light:'Lighting',fxHint:'Choose an effect to add it to the preview.',exportReady:'Export video',exportInfo:'The browser engine exports a WebM preview. Advanced editing and MP4 rendering are still in development.',understood:'Close'},
@@ -269,6 +271,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#speed').addEventListener('change',pushHistory);$('#intensity').addEventListener('change',pushHistory);$('#opacity').addEventListener('change',pushHistory);
  $('[data-fx]').forEach(b=>b.addEventListener('click',pushHistory));
  $('#newBtn').addEventListener('click',()=>{historyStack.length=0;redoStack.length=0;queueAutosave()});
+ $('#newBtn').addEventListener('click',()=>{cloudCurrentProjectId=null});
  window.addEventListener('beforeunload',()=>{try{localStorage.setItem('afterryu-autosave',JSON.stringify(projectSnapshot()))}catch(e){}});
  try{const saved=localStorage.getItem('afterryu-autosave');if(saved){const snap=JSON.parse(saved);if(snap&&snap.version===1){applySnapshot(snap).then(()=>{historyStack.push(JSON.stringify(projectSnapshot()));say('پروژه بازیابی‌شده از ذخیره خودکار بارگذاری شد.')})}}else pushHistory()}catch(e){say('بازیابی خودکار در دسترس نبود.')}
  
@@ -295,10 +298,64 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  function openHub(page){hubPage=page;hub.classList.add('open');renderHub();document.body.style.overflow='hidden'}
  function closeHub(){hub.classList.remove('open');document.body.style.overflow=''}
  function renderHub(){
-  const titles={learn:'آموزش و راهنمای Afterryu',community:'انجمن کاربران',presets:'امتیازدهی به پریست‌ها',report:'گزارش محتوای نامناسب',support:'مرکز پشتیبانی',plans:'نسخه رایگان و حرفه‌ای',roadmap:'نقشه راه ۱۷ بخشی'};$('#hubTitle').textContent=titles[hubPage]||'مرکز Afterryu';
+  const titles={learn:'آموزش و راهنمای Afterryu',community:'انجمن کاربران',presets:'امتیازدهی به پریست‌ها',report:'گزارش محتوای نامناسب',support:'مرکز پشتیبانی',plans:'نسخه رایگان و حرفه‌ای',roadmap:'نقشه راه ۱۷ بخشی',cloud:'فضای ابری و پروژه‌های من'};$('#hubTitle').textContent=titles[hubPage]||'مرکز Afterryu';
   if(hubPage==='learn'){
    hubContent.innerHTML='<div class="hub-notice">آموزش‌ها برای نسخهٔ فعلی نوشته شده‌اند. مواردی که هنوز ساخته نشده‌اند، صریحاً مشخص شده‌اند.</div><div class="hub-grid">'+tutorials.map(t=>'<article class="hub-card"><span class="hub-tag">راهنمای گام‌به‌گام</span><h3>'+t[1]+'</h3><p>'+t[2]+'</p><button data-tutorial="'+t[0]+'">شروع آموزش ←</button></article>').join('')+'</div><h3>راهنمای ابزارها و رفع خطا</h3><div class="hub-grid">'+guideExtra.map(x=>'<article class="hub-card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></article>').join('')+'</div><h3>پروژه تمرینی آماده</h3><article class="hub-card"><h3>تمرین حرکت مو و چشم</h3><p>یک تصویر با پس‌زمینهٔ شفاف، دو لایهٔ PNG (مو و چشم) و دو کی‌فریم برای هر لایه آماده کن. هدف، تمرین ترتیب لایه، نقطهٔ چرخش و نرمی حرکت است.</p><button data-tutorial="separate">راهنمای شروع تمرین</button></article>';
    hubContent.querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>renderTutorial(b.dataset.tutorial));
+  }else if(hubPage==='cloud'){
+   hubContent.innerHTML='<div class="hub-notice">ذخیره‌سازی ابری با حساب ناشناس انجام می‌شود تا برای شروع نیازی به وارد کردن ایمیل یا اطلاعات شخصی نداشته باشی. اگر ورود ناشناس در تنظیمات Supabase فعال نباشد، مدیر پروژه باید آن را فعال کند. فقط پروژه‌های خودت را می‌بینی.</div><div class="hub-card"><div class="hub-actions"><button class="primary" id="cloudConnect">اتصال امن و ورود ناشناس</button><button id="cloudSave">ذخیره پروژه فعلی در ابر</button><button id="cloudRefresh">به‌روزرسانی فهرست</button></div><p id="cloudStatus" class="hub-muted" aria-live="polite">وضعیت اتصال بررسی نشده است.</p></div><h3>پروژه‌های ذخیره‌شده</h3><div id="cloudProjects" class="hub-grid"><p class="hub-muted">برای دیدن پروژه‌ها ابتدا متصل شو.</p></div>';
+   const status=$('#cloudStatus'),list=$('#cloudProjects');
+   const setStatus=m=>{status.textContent=m};
+   async function connectCloud(){
+    try{
+     if(!window.supabase||!window.supabase.createClient)throw new Error('کتابخانهٔ اتصال بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');
+     if(!cloudClient)cloudClient=window.supabase.createClient('https://jrkrsixgeghuelfufcdu.supabase.co','sb_publishable_1btGXK2nSZysFYS5RMzbMA_afcLFYXt',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+     const {data:{session},error:sessionError}=await cloudClient.auth.getSession();
+     if(sessionError)throw sessionError;
+     if(session){cloudUser=session.user;setStatus('به فضای ابری وصل شدی. حساب این مرورگر آماده است.');return true}
+     const {data,error}=await cloudClient.auth.signInAnonymously();
+     if(error)throw error;
+     cloudUser=data.user;setStatus('ورود ناشناس موفق بود. پروژه‌ها فقط به این حساب تعلق دارند.');return true;
+    }catch(err){
+     const msg=String(err?.message||err);
+     if(/anonymous|disabled|not enabled/i.test(msg))setStatus('ورود ناشناس در Supabase فعال نیست. مدیر پروژه باید در Authentication → Sign In / Providers گزینهٔ Allow anonymous sign-ins را فعال کند.');
+     else setStatus('اتصال انجام نشد: '+msg);
+     return false;
+    }
+   }
+   async function loadCloudList(){
+    if(!cloudUser&&!await connectCloud())return;
+    list.innerHTML='<p class="hub-muted">در حال دریافت فهرست…</p>';
+    const {data,error}=await cloudClient.from('afterryu_projects').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(30);
+    if(error){list.textContent='دریافت پروژه‌ها ناموفق بود: '+error.message;return}
+    if(!data.length){list.innerHTML='<p class="hub-muted">هنوز پروژه‌ای در فضای ابری ذخیره نکرده‌ای.</p>';return}
+    list.innerHTML=data.map(p=>'<article class="hub-card"><h3>'+safeText(p.title)+'</h3><p class="hub-muted">آخرین ذخیره: '+safeText(new Date(p.updated_at).toLocaleString("fa-IR"))+'</p><button data-cloud-open="'+safeText(p.id)+'">بازکردن پروژه</button></article>').join('');
+    list.querySelectorAll('[data-cloud-open]').forEach(b=>b.onclick=()=>openCloudProject(b.dataset.cloudOpen));
+   }
+   async function saveCloud(){
+    if(!cloudUser&&!await connectCloud())return;
+    if(!state.asset&&!partLayers.length){setStatus('ابتدا یک تصویر یا لایه وارد کن.');return}
+    const snap=projectSnapshot(),bytes=new Blob([JSON.stringify(snap)]).size;
+    if(bytes>3500000){setStatus('این پروژه برای ذخیرهٔ ابری فعلاً بیش از ۳٫۵ مگابایت است. اندازهٔ تصاویر را کم کن یا فایل .afterryu را ذخیره کن.');return}
+    setStatus('در حال ذخیرهٔ پروژه…');
+    const row={owner_id:cloudUser.id,title:(snap.name||'پروژه Afterryu').slice(0,120),project_data:snap,updated_at:new Date().toISOString()};
+    let result;
+    if(cloudCurrentProjectId)result=await cloudClient.from('afterryu_projects').update(row).eq('id',cloudCurrentProjectId).select('id').single();
+    else result=await cloudClient.from('afterryu_projects').insert(row).select('id').single();
+    if(result.error){setStatus('ذخیره انجام نشد: '+result.error.message);return}
+    cloudCurrentProjectId=result.data.id;setStatus('پروژه با موفقیت در فضای ابری ذخیره شد.');await loadCloudList();
+   }
+   async function openCloudProject(id){
+    if(!cloudUser&&!await connectCloud())return;
+    setStatus('در حال بازکردن پروژه…');
+    const {data,error}=await cloudClient.from('afterryu_projects').select('id,project_data').eq('id',id).single();
+    if(error){setStatus('بازکردن پروژه ناموفق بود: '+error.message);return}
+    try{await applySnapshot(data.project_data);cloudCurrentProjectId=data.id;setStatus('پروژهٔ ابری با موفقیت باز شد.')}catch(e){setStatus('ساختار پروژه قابل بازکردن نیست: '+e.message)}
+   }
+   $('#cloudConnect').onclick=async()=>{if(await connectCloud())await loadCloudList()};
+   $('#cloudSave').onclick=saveCloud;
+   $('#cloudRefresh').onclick=loadCloudList;
+   connectCloud().then(ok=>{if(ok)loadCloudList()});
   }else if(hubPage==='community'){
    const posts=JSON.parse(localStorage.getItem('afterryu-community')||'[]');
    hubContent.innerHTML='<div class="hub-notice">انجمن فعلاً روی همین دستگاه و مرورگر به شکل آزمایشی کار می‌کند؛ ارسال عمومی و حساب کاربری سروری هنوز متصل نیست.</div><form id="communityForm"><label>عنوان پست</label><input id="postTitle" maxlength="70" required placeholder="مثلاً اولین انیمیشن مانگای من"><label>متن پست</label><textarea id="postBody" maxlength="600" required placeholder="تجربه یا پرسشت را بنویس..."></textarea><button class="primary">ثبت محلی پست</button></form><h3>گفتگوهای این دستگاه</h3>'+(posts.length?posts.slice().reverse().map(p=>'<article class="hub-post"><b>'+safeText(p.title)+'</b><p>'+safeText(p.body)+'</p><small class="hub-muted">'+new Date(p.time).toLocaleString('fa-IR')+'</small></article>').join(''):'<p class="hub-muted">هنوز پستی ثبت نشده است.</p>');
