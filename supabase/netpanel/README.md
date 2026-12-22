@@ -1,33 +1,30 @@
-# NetPanel backend setup
+# Afterryu Control — quota and subscription manager
 
-This folder is a backend scaffold for the NetPanel quota and customer-management dashboard.
+The public frontend in `index.html` is a browser-local demonstration for managing customers, service plans, allowance totals, expiry dates, internal support tickets, and CSV/JSON exports.
 
-## Important separation
+## Current frontend behavior
 
-The existing Supabase project connected to Afterryu is used by the anime website. Do not apply this schema there. Create a separate Supabase project dedicated to NetPanel before deploying anything.
+- Responsive Persian RTL dashboard for mobile and desktop.
+- Customer records with service category, quota, manually entered usage, expiry date, and internal note.
+- Manual usage edits and subscription renewal.
+- Service plan creation and removal.
+- Basic operational reports, customer CSV export, JSON backup, and JSON restore.
+- Internal support-ticket list with open/closed state.
 
-## Included
+## Important limitations
 
-- `schema.sql`: customer quotas, usage ledger, profile metadata, administrator membership, and RLS policies.
-- `../functions/netpanel-usage/index.ts`: authenticated endpoint for recording usage events. The database trigger updates the customer's cumulative byte count.
-- `../config.toml`: Edge Function JWT verification remains enabled.
+- The frontend stores data in the current browser's `localStorage`. It is not a shared database.
+- Usage is manually entered; there is no live metering or server integration.
+- There is no production login, multi-admin access control, payment processing, or remote customer portal.
+- Do not enter passwords, private keys, payment details, or other secrets into this demo.
+- The frontend does not generate network connection profiles or access credentials.
 
-The profile table intentionally stores protocol labels and status only. It does not store private keys, passwords, raw connection strings, or issue working VPN access credentials.
+## Backend scaffold status
 
-## Dedicated project setup
+The files under `supabase/` are an un-deployed earlier quota/usage backend scaffold. They are not connected to the frontend. The existing Supabase project used by the anime website must remain separate and must not receive these migrations.
 
-1. Create a separate Supabase project for NetPanel.
-2. In its SQL Editor, run `schema.sql`.
-3. Create an Auth account for the panel administrator.
-4. Insert that account's UUID into `public.netpanel_admins` using the bootstrap SQL comment at the end of the schema.
-5. Set the Edge Function secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for the dedicated project.
-6. Deploy `netpanel-usage` with JWT verification enabled.
-7. Connect the frontend using the dedicated project's URL and publishable key. Never put a secret/service-role key in browser code.
+Before using any backend in production, create a dedicated project, review and adapt the schema to the generic service/plan model, configure authentication and RLS, and test with non-sensitive sample data. Never place a service-role key in browser code.
 
-## Usage measurement
+## Local testing
 
-The endpoint accepts a positive byte count and a customer ID. It records an auditable usage event. The source can be `manual`, `import`, or `authorized_server_api`; selecting the latter does not itself connect a server. Real traffic totals require a supported API from a server you own or are authorized to administer.
-
-## Security notes
-
-All application tables have RLS enabled. Only authenticated users listed in `netpanel_admins` can manage customers and profile metadata or record/read usage. The first admin must be bootstrapped by the project owner in the dedicated project's SQL editor.
+Open `index.html` in a modern browser. Data remains in that browser only. Use Settings → JSON backup before clearing browser data.
