@@ -133,7 +133,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  <div class="top-actions"><span class="pill" data-i18n="beta">نسخهٔ پیش‌نمایش</span><button class="ghost" id="langBtn">EN</button><button class="ghost" id="themeBtn">☼ <span data-i18n="theme">تم</span></button><button id="newBtn">＋ <span data-i18n="new">پروژه جدید</span></button><button id="saveProjectBtn">💾 <span>ذخیره پروژه</span></button><button id="openProjectBtn">📂 <span>بازکردن پروژه</span></button><input id="projectFileInput" class="file-input" type="file" accept=".afterryu,.json,application/json"><button class="primary" id="exportBtn">⇧ <span data-i18n="export">خروجی</span></button></div>
 </header>
 <nav class="mobile-tabs"><button onclick="document.getElementById('toolsPanel').scrollIntoView({behavior:'smooth'})">ابزارها</button><button onclick="document.getElementById('timelinePanel').scrollIntoView({behavior:'smooth'})">تایم‌لاین</button><button onclick="document.getElementById('layersPanel').scrollIntoView({behavior:'smooth'})">لایه‌ها</button></nav>
-<nav class="hub-nav" aria-label="راهنما و جامعه"><button data-hub="learn">🎓 آموزش</button><button data-hub="community">👥 انجمن</button><button data-hub="presets">⭐ امتیاز پریست</button><button data-hub="report">⚑ گزارش محتوا</button><button data-hub="support">✉ پشتیبانی</button><button data-hub="plans">◇ پلن‌ها</button></nav>
+<nav class="hub-nav" aria-label="راهنما و جامعه"><button data-hub="learn">🎓 آموزش</button><button data-hub="community">👥 انجمن</button><button data-hub="presets">⭐ امتیاز پریست</button><button data-hub="report">⚑ گزارش محتوا</button><button data-hub="support">✉ پشتیبانی</button><button data-hub="plans">◇ پلن‌ها</button><button data-hub="roadmap">🧭 وضعیت ۱۷ بخش</button></nav>
 <div class="layout">
 <aside class="panel" id="toolsPanel"><div class="panel-head"><span data-i18n="tools">ابزارهای ویرایش</span><span>✦</span></div><div class="panel-body">
  <div class="section-title" data-i18n="import">ورود فایل</div><button class="primary" style="width:100%" id="uploadBtn">＋ <span data-i18n="upload">بارگذاری تصویر یا ویدیو</span></button><input class="file-input" id="fileInput" type="file" accept="image/*,video/*">
@@ -295,7 +295,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  function openHub(page){hubPage=page;hub.classList.add('open');renderHub();document.body.style.overflow='hidden'}
  function closeHub(){hub.classList.remove('open');document.body.style.overflow=''}
  function renderHub(){
-  const titles={learn:'آموزش و راهنمای Afterryu',community:'انجمن کاربران',presets:'امتیازدهی به پریست‌ها',report:'گزارش محتوای نامناسب',support:'مرکز پشتیبانی',plans:'نسخه رایگان و حرفه‌ای'};$('#hubTitle').textContent=titles[hubPage]||'مرکز Afterryu';
+  const titles={learn:'آموزش و راهنمای Afterryu',community:'انجمن کاربران',presets:'امتیازدهی به پریست‌ها',report:'گزارش محتوای نامناسب',support:'مرکز پشتیبانی',plans:'نسخه رایگان و حرفه‌ای',roadmap:'نقشه راه ۱۷ بخشی'};$('#hubTitle').textContent=titles[hubPage]||'مرکز Afterryu';
   if(hubPage==='learn'){
    hubContent.innerHTML='<div class="hub-notice">آموزش‌ها برای نسخهٔ فعلی نوشته شده‌اند. مواردی که هنوز ساخته نشده‌اند، صریحاً مشخص شده‌اند.</div><div class="hub-grid">'+tutorials.map(t=>'<article class="hub-card"><span class="hub-tag">راهنمای گام‌به‌گام</span><h3>'+t[1]+'</h3><p>'+t[2]+'</p><button data-tutorial="'+t[0]+'">شروع آموزش ←</button></article>').join('')+'</div><h3>راهنمای ابزارها و رفع خطا</h3><div class="hub-grid">'+guideExtra.map(x=>'<article class="hub-card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></article>').join('')+'</div><h3>پروژه تمرینی آماده</h3><article class="hub-card"><h3>تمرین حرکت مو و چشم</h3><p>یک تصویر با پس‌زمینهٔ شفاف، دو لایهٔ PNG (مو و چشم) و دو کی‌فریم برای هر لایه آماده کن. هدف، تمرین ترتیب لایه، نقطهٔ چرخش و نرمی حرکت است.</p><button data-tutorial="separate">راهنمای شروع تمرین</button></article>';
    hubContent.querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>renderTutorial(b.dataset.tutorial));
@@ -313,6 +313,27 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
   }else if(hubPage==='support'){
    hubContent.innerHTML='<div class="hub-notice">پشتیبانی آنلاین و تیکت سروری هنوز راه‌اندازی نشده است. این فرم فقط پیش‌نویس محلی می‌سازد.</div><form id="supportForm"><label>موضوع</label><select id="supportTopic"><option>مشکل فنی</option><option>آموزش و راهنمایی</option><option>پیشنهاد قابلیت</option><option>گزارش باگ</option></select><label>شرح مشکل یا درخواست</label><textarea id="supportBody" maxlength="1000" required placeholder="مراحل رخداد و پیام خطا را بنویس..."></textarea><button class="primary">ساخت پیش‌نویس پشتیبانی</button></form><div id="supportStatus" class="hub-muted"></div>';
    $('#supportForm').onsubmit=e=>{e.preventDefault();const draft='موضوع: '+$('#supportTopic').value+'\n\n'+$('#supportBody').value;try{localStorage.setItem('afterryu-support-draft',draft)}catch(e){}$('#supportStatus').textContent='پیش‌نویس روی همین دستگاه ذخیره شد. هنوز به تیم پشتیبانی ارسال نشده است.'};
+  }else if(hubPage==='roadmap'){
+   const roadmapItems=[
+    ['موتور اصلی','نیمه‌کاره','پیش‌نمایش Canvas و حرکت پایه؛ نیازمند scene graph و موتور رندر پایدار.'],
+    ['انیمیشن مانگا','نیمه‌کاره','لایه‌های PNG مستقل و keyframe؛ ریگ استخوانی و والد/فرزند کامل نیست.'],
+    ['ابزار طراحی و تصویر','ناقص','قلم، ماسک، برش و متن هنوز ابزارهای کامل و غیرمخرب نیستند.'],
+    ['جلوه‌های بصری','نمونه اولیه','چند افکت پایه وجود دارد؛ سیستم ذرات و shader حرفه‌ای باقی است.'],
+    ['تدوین و AMV','ناقص','تایم‌لاین چندترکه، برش کلیپ و transition واقعی لازم است.'],
+    ['صدا و موسیقی','ناقص','ترک صوتی، waveform، میکس و خروجی همگام ساخته نشده‌اند.'],
+    ['رابط حرفه‌ای','نیمه‌کاره','ظاهر واکنش‌گرا وجود دارد؛ پنل‌های قابل جابه‌جایی و دسترس‌پذیری کامل باقی است.'],
+    ['مدیریت پروژه','نیمه‌کاره','ذخیره محلی .afterryu وجود دارد؛ نسخه‌بندی و cloud sync هنوز متصل نیست.'],
+    ['خروجی','پایه','ضبط WebM از canvas کار می‌کند؛ MP4 و صف رندر حرفه‌ای نداریم.'],
+    ['هوش مصنوعی','شروع نشده','جداسازی خودکار اجزا و کمک‌حرکت هنوز ساخته نشده‌اند.'],
+    ['پریست و قالب','نمونه','چهار رکورد نمونه در پایگاه داده ثبت شده؛ فایل پریست قابل نصب هنوز آماده نیست.'],
+    ['دوربین و سه‌بعدی','شروع نشده','پارالاکس و صحنه سه‌بعدی هنوز پیاده‌سازی نشده‌اند.'],
+    ['سازگاری دستگاه','نیمه‌کاره','چیدمان واکنش‌گرا هست؛ آزمون قلم نوری و مدیریت حافظه لازم است.'],
+    ['ابزار حرفه‌ای','شروع نشده','Graph editor، scopes، expressions و batch render باقی‌اند.'],
+    ['امنیت و پایداری','پایه زیرساختی','جدول‌های جداگانه با RLS ساخته شده‌اند؛ آزمون امنیتی، rate limit و moderation لازم است.'],
+    ['جامعه و امکانات اجتماعی','پایه زیرساختی','جدول پست، رأی، گزارش و تیکت ساخته شده؛ اتصال ورود و پنل مدیریت انجام نشده.'],
+    ['آموزش درون‌برنامه‌ای','پایه','راهنماهای متنی وجود دارند؛ تمرین تعاملی و ثبت پیشرفت لازم است.']
+   ];
+   hubContent.innerHTML='<div class="hub-notice">این صفحه وضعیت واقعی پروژه را نشان می‌دهد؛ «زیرساختی» به معنی آماده بودن رابط کاربری یا فعال بودن سرویس عمومی نیست.</div><div class="hub-grid">'+roadmapItems.map((x,i)=>'<article class="hub-card"><span class="hub-tag">'+(i+1)+' از ۱۷ · '+safeText(x[1])+'</span><h3>'+safeText(x[0])+'</h3><p>'+safeText(x[2])+'</p></article>').join('')+'</div><div class="hub-notice" style="margin-top:14px">پایگاه داده Afterryu: ۶ جدول ساخته و RLS برای همه فعال شده است. اتصال فرانت‌اند، ورود کاربر، فضای ذخیره‌سازی فایل و پنل مدیر هنوز انجام نشده‌اند.</div>';
   }else if(hubPage==='plans'){
    hubContent.innerHTML='<div class="hub-notice">این جدول پیشنهاد شفاف امکانات است؛ پرداخت، اشتراک و قفل‌گذاری پلن‌ها هنوز ساخته نشده‌اند. فعلاً همهٔ قابلیت‌های موجود در نسخهٔ آزمایشی قابل استفاده‌اند.</div><div class="hub-grid"><article class="hub-card"><span class="hub-tag">رایگان</span><h3>شروع و یادگیری</h3><p>برای تمرین و ساخت پروژه‌های شخصی</p><ul class="hub-steps"><li>ورود تصویر و ویدیو</li><li>ابزارهای پایهٔ حرکت و افکت موجود</li><li>ذخیره و بازکردن پروژه</li><li>آموزش‌های درون‌برنامه‌ای</li><li>خروجی WebM فعلی</li></ul></article><article class="hub-card"><span class="hub-tag">حرفه‌ای · طرح پیشنهادی</span><h3>برای تولیدکنندگان محتوا</h3><p>امکاناتی که در صورت توسعهٔ واقعی می‌توانند در پلن حرفه‌ای قرار بگیرند</p><ul class="hub-steps"><li>Rig و گراف ادیتور پیشرفته</li><li>تایم‌لاین چندترکه و ابزارهای کامل تدوین</li><li>خروجی MP4 و صف رندر</li><li>فضای ابری و تاریخچهٔ نسخه‌ها</li><li>پریست‌ها و امکانات تیمی بیشتر</li></ul><p class="hub-muted">هیچ پرداخت یا اشتراکی در حال حاضر فعال نیست.</p></article></div>';
   }
