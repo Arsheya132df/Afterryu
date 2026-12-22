@@ -222,11 +222,11 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#fileInput').onchange=e=>load(e.target.files[0]);$('#uploadBtn').onclick=$('#stageUpload').onclick=()=>$('#fileInput').click();
  $('#playBtn').onclick=()=>state.playing?stop():play();$('#stopBtn').onclick=stop;$('#addKey').onclick=addKey;$('#addLayer').onclick=$('#plusLayer').onclick=addLayer;
  $('#speed').oninput=e=>{$('#speedVal').textContent=e.target.value+'%';draw()};$('#intensity').oninput=e=>{$('#intensityVal').textContent=e.target.value+'%';draw()};$('#opacity').oninput=e=>{$('#opacityVal').textContent=e.target.value+'%';draw()};
- $$('[data-fx]').forEach(b=>b.onclick=()=>{let id=b.dataset.fx;b.classList.toggle('active-effect');state.effects.has(id)?state.effects.delete(id):state.effects.add(id);draw();say((state.lang==='fa'?'افکت‌های فعال: ':'Active effects: ')+[...state.effects].join(', '))});
+ $$$('[data-fx]').forEach(b=>b.onclick=()=>{let id=b.dataset.fx;b.classList.toggle('active-effect');state.effects.has(id)?state.effects.delete(id):state.effects.add(id);draw();say((state.lang==='fa'?'افکت‌های فعال: ':'Active effects: ')+[...state.effects].join(', '))});
  $$('[data-tool]').forEach(b=>b.onclick=()=>{$$('[data-tool]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.tool=b.dataset.tool;say(state.lang==='fa'?'ابزار انتخاب‌شده: '+b.querySelectorAll('span')[1].textContent+' · بعضی ابزارها هنوز در حال توسعه‌اند.':'Selected tool: '+state.tool+' · Some tools are still in development.')});
  $('#langBtn').onclick=()=>{state.lang=state.lang==='fa'?'en':'fa';applyLang();draw()};
  $('#themeBtn').onclick=()=>document.body.classList.toggle('light');
- $('#newBtn').onclick=()=>{stop();state.asset=null;state.video=null;state.keys=[];state.effects.clear();$('#emptyState').hidden=false;$('#fileStatus').dataset.filename='';$('#fileStatus').textContent=words[state.lang].noFile;$('#projectName').textContent=words[state.lang].untitled;$$('[data-fx]').forEach(b=>b.classList.remove('active-effect'));$$('.trackbar')[1].querySelectorAll('span').forEach(x=>x.remove());draw()};
+ $('#newBtn').onclick=()=>{stop();state.asset=null;state.video=null;state.keys=[];state.effects.clear();$('#emptyState').hidden=false;$('#fileStatus').dataset.filename='';$('#fileStatus').textContent=words[state.lang].noFile;$('#projectName').textContent=words[state.lang].untitled;$$$('[data-fx]').forEach(b=>b.classList.remove('active-effect'));$$('.trackbar')[1].querySelectorAll('span').forEach(x=>x.remove());draw()};
  $('#undoBtn').onclick=()=>{state.keys.pop();$$('.trackbar')[1].querySelectorAll('span').forEach(x=>x.remove());draw();say(state.lang==='fa'?'آخرین کی‌فریم حذف شد.':'Last keyframe removed.')};
  $('#redoBtn').onclick=()=>say(state.lang==='fa'?'بازانجام هنوز پیاده‌سازی نشده است.':'Redo is not implemented yet.');
  $('#fitBtn').onclick=()=>{$('#zoom').textContent='Fit';draw()};
@@ -265,7 +265,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  function projectSnapshot(){return {version:1,name:$('#projectName').textContent,kind:state.kind,time:state.t,duration:state.duration,speed:Number($('#speed').value),intensity:Number($('#intensity').value),opacity:Number($('#opacity').value),effects:[...state.effects],mainImage:state.asset?imageData(state.asset):null,parts:partLayers.map(l=>({name:l.name,visible:l.visible,pose:clonePose(l.pose),ease:l.ease||'ease-in-out',keys:l.keys.map(k=>({...k})),image:imageData(l.img)}))}}
  function pushHistory(){if(historyLock)return;const snap=projectSnapshot();if(!snap.mainImage&&!snap.parts.length)return;historyStack.push(JSON.stringify(snap));if(historyStack.length>40)historyStack.shift();redoStack.length=0;queueAutosave()}
  function restoreImage(src){return new Promise((resolve,reject)=>{if(!src)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
- async function applySnapshot(snap){historyLock=true;stop();state.effects=new Set(snap.effects||[]);state.t=Number(snap.time)||0;state.duration=Math.max(1,Number(snap.duration)||10);$('#speed').value=snap.speed??50;$('#intensity').value=snap.intensity??50;$('#opacity').value=snap.opacity??100;$('#speedVal').textContent=$('#speed').value+'%';$('#intensityVal').textContent=$('#intensity').value+'%';$('#opacityVal').textContent=$('#opacity').value+'%';state.asset=await restoreImage(snap.mainImage);state.video=null;state.kind=state.asset?'image':'none';$('#emptyState').hidden=!!state.asset;$('#projectName').textContent=snap.name||'Afterryu Project';$('#fileStatus').textContent=state.asset?'Project image restored':'Project has no main image';partLayers.splice(0);for(const p of snap.parts||[]){const img=await restoreImage(p.image);if(img)partLayers.push({id:++partSeq,name:p.name||'Part',img,visible:p.visible!==false,pose:clonePose(p.pose||{}),ease:p.ease||'ease-in-out',keys:Array.isArray(p.keys)?p.keys:[]})}selectedPart=partLayers.at(-1)||null;renderPartList();$('[data-fx]').forEach(b=>b.classList.toggle('active-effect',state.effects.has(b.dataset.fx)));draw();historyLock=false}
+ async function applySnapshot(snap){historyLock=true;stop();state.effects=new Set(snap.effects||[]);state.t=Number(snap.time)||0;state.duration=Math.max(1,Number(snap.duration)||10);$('#speed').value=snap.speed??50;$('#intensity').value=snap.intensity??50;$('#opacity').value=snap.opacity??100;$('#speedVal').textContent=$('#speed').value+'%';$('#intensityVal').textContent=$('#intensity').value+'%';$('#opacityVal').textContent=$('#opacity').value+'%';state.asset=await restoreImage(snap.mainImage);state.video=null;state.kind=state.asset?'image':'none';$('#emptyState').hidden=!!state.asset;$('#projectName').textContent=snap.name||'Afterryu Project';$('#fileStatus').textContent=state.asset?'Project image restored':'Project has no main image';partLayers.splice(0);for(const p of snap.parts||[]){const img=await restoreImage(p.image);if(img)partLayers.push({id:++partSeq,name:p.name||'Part',img,visible:p.visible!==false,pose:clonePose(p.pose||{}),ease:p.ease||'ease-in-out',keys:Array.isArray(p.keys)?p.keys:[]})}selectedPart=partLayers.at(-1)||null;renderPartList();$$('[data-fx]').forEach(b=>b.classList.toggle('active-effect',state.effects.has(b.dataset.fx)));draw();historyLock=false}
  function queueAutosave(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>{const snap=projectSnapshot();try{localStorage.setItem('afterryu-autosave',JSON.stringify(snap));say('ذخیره خودکار انجام شد.')}catch(e){say('فضای ذخیره مرورگر کافی نیست؛ از ذخیره پروژه استفاده کن.')}},900)}
  function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),15000)}
  function saveProject(){const snap=projectSnapshot();const blob=new Blob([JSON.stringify(snap)],{type:'application/json'});downloadBlob(blob,(snap.name||'Afterryu-Project').replace(/[\\/:*?"<>|]+/g,'_')+'.afterryu');try{localStorage.setItem('afterryu-autosave',JSON.stringify(snap))}catch(e){}say('فایل پروژه ذخیره شد.')}
@@ -284,7 +284,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#partKey').addEventListener('click',pushHistory);$('#partDelete').addEventListener('click',pushHistory);
  $('#partAdd').addEventListener('click',()=>setTimeout(pushHistory,350));
  $('#speed').addEventListener('change',pushHistory);$('#intensity').addEventListener('change',pushHistory);$('#opacity').addEventListener('change',pushHistory);
- $('[data-fx]').forEach(b=>b.addEventListener('click',pushHistory));
+ $$('[data-fx]').forEach(b=>b.addEventListener('click',pushHistory));
  $('#newBtn').addEventListener('click',()=>{historyStack.length=0;redoStack.length=0;queueAutosave()});
  $('#newBtn').addEventListener('click',()=>{cloudCurrentProjectId=null});
  window.addEventListener('beforeunload',()=>{try{localStorage.setItem('afterryu-autosave',JSON.stringify(projectSnapshot()))}catch(e){}});
@@ -390,7 +390,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
     if(id==='electric-aura')state.effects.add('electric');
     if(id==='amv-cinematic')state.effects.add('light');
     if(id==='soft-motion'){$('#speed').value=38;$('#intensity').value=25;$('#speedVal').textContent='38%';$('#intensityVal').textContent='25%'}
-    $('[data-fx]').forEach(x=>x.classList.toggle('active-effect',state.effects.has(x.dataset.fx)));
+    $$('[data-fx]').forEach(x=>x.classList.toggle('active-effect',state.effects.has(x.dataset.fx)));
     draw();pushHistory();status.textContent='پریست روی پروژه اعمال شد.';
    });
 
@@ -434,7 +434,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
   }
  }
  function renderTutorial(id){const t=tutorials.find(x=>x[0]===id);if(!t)return;hubContent.innerHTML='<button id="backLearn">← بازگشت به آموزش‌ها</button><span class="hub-tag">آموزش Afterryu</span><h2>'+t[1]+'</h2><p class="hub-muted">'+t[2]+'</p><ol class="hub-steps">'+t[3].map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="hub-notice">'+t[4]+'</div><button class="primary" id="tutorialDone">متوجه شدم</button>';$('#backLearn').onclick=()=>openHub('learn');$('#tutorialDone').onclick=()=>openHub('learn')}
- $('.hub-nav [data-hub]').forEach(b=>b.addEventListener('click',()=>openHub(b.dataset.hub)));
+ $$('.hub-nav [data-hub]').forEach(b=>b.addEventListener('click',()=>openHub(b.dataset.hub)));
  $('#hubClose').onclick=closeHub;hub.addEventListener('click',e=>{if(e.target===hub)closeHub()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hub.classList.contains('open'))closeHub()});
  
