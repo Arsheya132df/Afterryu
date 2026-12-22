@@ -182,6 +182,21 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  const canvas=$('#preview'),stage=$('#stage'),ctx=canvas.getContext('2d',{alpha:false});
  const state={asset:null,kind:'none',video:null,playing:false,t:0,duration:10,last:0,keys:[],effects:new Set(),raf:0,recording:false,tool:'select',layers:3,lang:'fa'};
  let cloudClient=null,cloudUser=null,cloudCurrentProjectId=null;
+ async function ensureCloudAuth(){
+  if(!window.supabase||!window.supabase.createClient)throw new Error('کتابخانهٔ اتصال بارگذاری نشد؛ اینترنت را بررسی کن.');
+  if(!cloudClient)cloudClient=window.supabase.createClient('https://jrkrsixgeghuelfufcdu.supabase.co','sb_publishable_1btGXK2nSZysFYS5RMzbMA_afcLFYXt',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data:{session},error:sessionError}=await cloudClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(session){cloudUser=session.user;return {client:cloudClient,user:cloudUser}}
+  const {data,error}=await cloudClient.auth.signInAnonymously();
+  if(error)throw error;
+  cloudUser=data.user;return {client:cloudClient,user:cloudUser};
+ }
+ function cloudErrorText(err){
+  const msg=String(err?.message||err);
+  return /anonymous|disabled|not enabled/i.test(msg)?'ورود ناشناس در Supabase فعال نیست. مدیر پروژه باید در Authentication → Sign In / Providers گزینهٔ Allow anonymous sign-ins را فعال کند.':'خطای اتصال: '+msg;
+ }
+
  canvas.width=1280;canvas.height=720;
  const words={
   en:{tagline:'Manga animation & AMV creative studio',beta:'Preview build',theme:'Theme',new:'New project',export:'Export',tools:'Editing tools',import:'Import media',upload:'Import image or video',editTools:'Core tools',select:'Select',crop:'Crop',brush:'Brush',mask:'Mask',animate:'Animate',text:'Text',motion:'Motion',color:'Color',quick:'Quick actions',addLayer:'Add layer',keyframe:'Add keyframe',untitled:'Untitled project',dropTitle:'Bring your idea to life',dropDesc:'Import an image or video to begin editing.',chooseFile:'Choose file',noFile:'No file selected',timeline:'Multi-layer timeline',play:'Play',imageTrack:'Main image',motionTrack:'Motion',effectTrack:'Effects',audioTrack:'Audio / music',layers:'Layers',baseLayer:'Main image',motionLayer:'Hair motion',fxLayer:'Light effect',properties:'Motion settings',speed:'Animation speed',intensity:'Motion intensity',opacity:'Layer opacity',resolution:'Export quality',effects:'Cinematic effects',glow:'Glow',electric:'Electric',fire:'Fire',energy:'Energy',blur:'Motion blur',light:'Lighting',fxHint:'Choose an effect to add it to the preview.',exportReady:'Export video',exportInfo:'The browser engine exports a WebM preview. Advanced editing and MP4 rendering are still in development.',understood:'Close'},
@@ -303,73 +318,86 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
    hubContent.innerHTML='<div class="hub-notice">آموزش‌ها برای نسخهٔ فعلی نوشته شده‌اند. مواردی که هنوز ساخته نشده‌اند، صریحاً مشخص شده‌اند.</div><div class="hub-grid">'+tutorials.map(t=>'<article class="hub-card"><span class="hub-tag">راهنمای گام‌به‌گام</span><h3>'+t[1]+'</h3><p>'+t[2]+'</p><button data-tutorial="'+t[0]+'">شروع آموزش ←</button></article>').join('')+'</div><h3>راهنمای ابزارها و رفع خطا</h3><div class="hub-grid">'+guideExtra.map(x=>'<article class="hub-card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></article>').join('')+'</div><h3>پروژه تمرینی آماده</h3><article class="hub-card"><h3>تمرین حرکت مو و چشم</h3><p>یک تصویر با پس‌زمینهٔ شفاف، دو لایهٔ PNG (مو و چشم) و دو کی‌فریم برای هر لایه آماده کن. هدف، تمرین ترتیب لایه، نقطهٔ چرخش و نرمی حرکت است.</p><button data-tutorial="separate">راهنمای شروع تمرین</button></article>';
    hubContent.querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>renderTutorial(b.dataset.tutorial));
   }else if(hubPage==='cloud'){
-   hubContent.innerHTML='<div class="hub-notice">ذخیره‌سازی ابری با حساب ناشناس انجام می‌شود تا برای شروع نیازی به وارد کردن ایمیل یا اطلاعات شخصی نداشته باشی. اگر ورود ناشناس در تنظیمات Supabase فعال نباشد، مدیر پروژه باید آن را فعال کند. فقط پروژه‌های خودت را می‌بینی.</div><div class="hub-card"><div class="hub-actions"><button class="primary" id="cloudConnect">اتصال امن و ورود ناشناس</button><button id="cloudSave">ذخیره پروژه فعلی در ابر</button><button id="cloudRefresh">به‌روزرسانی فهرست</button></div><p id="cloudStatus" class="hub-muted" aria-live="polite">وضعیت اتصال بررسی نشده است.</p></div><h3>پروژه‌های ذخیره‌شده</h3><div id="cloudProjects" class="hub-grid"><p class="hub-muted">برای دیدن پروژه‌ها ابتدا متصل شو.</p></div>';
+   hubContent.innerHTML='<div class="hub-notice">ذخیره‌سازی ابری با حساب ناشناس انجام می‌شود؛ برای شروع نیازی به ایمیل یا اطلاعات شخصی نیست. اگر ورود ناشناس در Supabase فعال نباشد، مدیر پروژه باید آن را فعال کند. فقط پروژه‌های همین حساب نمایش داده می‌شوند.</div><div class="hub-card"><div class="hub-actions"><button class="primary" id="cloudConnect">اتصال امن و ورود ناشناس</button><button id="cloudSave">ذخیره پروژه فعلی در ابر</button><button id="cloudRefresh">به‌روزرسانی فهرست</button></div><p id="cloudStatus" class="hub-muted" aria-live="polite">در حال بررسی اتصال…</p></div><h3>پروژه‌های ذخیره‌شده</h3><div id="cloudProjects" class="hub-grid"></div>';
    const status=$('#cloudStatus'),list=$('#cloudProjects');
-   const setStatus=m=>{status.textContent=m};
-   async function connectCloud(){
-    try{
-     if(!window.supabase||!window.supabase.createClient)throw new Error('کتابخانهٔ اتصال بارگذاری نشد؛ اتصال اینترنت را بررسی کن.');
-     if(!cloudClient)cloudClient=window.supabase.createClient('https://jrkrsixgeghuelfufcdu.supabase.co','sb_publishable_1btGXK2nSZysFYS5RMzbMA_afcLFYXt',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-     const {data:{session},error:sessionError}=await cloudClient.auth.getSession();
-     if(sessionError)throw sessionError;
-     if(session){cloudUser=session.user;setStatus('به فضای ابری وصل شدی. حساب این مرورگر آماده است.');return true}
-     const {data,error}=await cloudClient.auth.signInAnonymously();
-     if(error)throw error;
-     cloudUser=data.user;setStatus('ورود ناشناس موفق بود. پروژه‌ها فقط به این حساب تعلق دارند.');return true;
-    }catch(err){
-     const msg=String(err?.message||err);
-     if(/anonymous|disabled|not enabled/i.test(msg))setStatus('ورود ناشناس در Supabase فعال نیست. مدیر پروژه باید در Authentication → Sign In / Providers گزینهٔ Allow anonymous sign-ins را فعال کند.');
-     else setStatus('اتصال انجام نشد: '+msg);
-     return false;
-    }
-   }
    async function loadCloudList(){
-    if(!cloudUser&&!await connectCloud())return;
-    list.innerHTML='<p class="hub-muted">در حال دریافت فهرست…</p>';
-    const {data,error}=await cloudClient.from('afterryu_projects').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(30);
-    if(error){list.textContent='دریافت پروژه‌ها ناموفق بود: '+error.message;return}
+    const {client}=await ensureCloudAuth();
+    const {data,error}=await client.from('afterryu_projects').select('id,title,updated_at').order('updated_at',{ascending:false}).limit(30);
+    if(error)throw error;
     if(!data.length){list.innerHTML='<p class="hub-muted">هنوز پروژه‌ای در فضای ابری ذخیره نکرده‌ای.</p>';return}
     list.innerHTML=data.map(p=>'<article class="hub-card"><h3>'+safeText(p.title)+'</h3><p class="hub-muted">آخرین ذخیره: '+safeText(new Date(p.updated_at).toLocaleString("fa-IR"))+'</p><button data-cloud-open="'+safeText(p.id)+'">بازکردن پروژه</button></article>').join('');
     list.querySelectorAll('[data-cloud-open]').forEach(b=>b.onclick=()=>openCloudProject(b.dataset.cloudOpen));
    }
    async function saveCloud(){
-    if(!cloudUser&&!await connectCloud())return;
-    if(!state.asset&&!partLayers.length){setStatus('ابتدا یک تصویر یا لایه وارد کن.');return}
-    const snap=projectSnapshot(),bytes=new Blob([JSON.stringify(snap)]).size;
-    if(bytes>3500000){setStatus('این پروژه برای ذخیرهٔ ابری فعلاً بیش از ۳٫۵ مگابایت است. اندازهٔ تصاویر را کم کن یا فایل .afterryu را ذخیره کن.');return}
-    setStatus('در حال ذخیرهٔ پروژه…');
-    const row={owner_id:cloudUser.id,title:(snap.name||'پروژه Afterryu').slice(0,120),project_data:snap,updated_at:new Date().toISOString()};
-    let result;
-    if(cloudCurrentProjectId)result=await cloudClient.from('afterryu_projects').update(row).eq('id',cloudCurrentProjectId).select('id').single();
-    else result=await cloudClient.from('afterryu_projects').insert(row).select('id').single();
-    if(result.error){setStatus('ذخیره انجام نشد: '+result.error.message);return}
-    cloudCurrentProjectId=result.data.id;setStatus('پروژه با موفقیت در فضای ابری ذخیره شد.');await loadCloudList();
+    try{
+     const {client,user}=await ensureCloudAuth();
+     if(!state.asset&&!partLayers.length){status.textContent='ابتدا یک تصویر یا لایه وارد کن.';return}
+     const snap=projectSnapshot(),bytes=new Blob([JSON.stringify(snap)]).size;
+     if(bytes>3500000){status.textContent='حجم پروژه بیشتر از ۳٫۵ مگابایت است؛ اندازهٔ تصاویر را کم کن یا فایل .afterryu را ذخیره کن.';return}
+     status.textContent='در حال ذخیرهٔ پروژه…';
+     const row={owner_id:user.id,title:(snap.name||'پروژه Afterryu').slice(0,120),project_data:snap,updated_at:new Date().toISOString()};
+     const result=cloudCurrentProjectId?await client.from('afterryu_projects').update(row).eq('id',cloudCurrentProjectId).select('id').single():await client.from('afterryu_projects').insert(row).select('id').single();
+     if(result.error)throw result.error;
+     cloudCurrentProjectId=result.data.id;status.textContent='پروژه با موفقیت در فضای ابری ذخیره شد.';await loadCloudList();
+    }catch(err){status.textContent=cloudErrorText(err)}
    }
    async function openCloudProject(id){
-    if(!cloudUser&&!await connectCloud())return;
-    setStatus('در حال بازکردن پروژه…');
-    const {data,error}=await cloudClient.from('afterryu_projects').select('id,project_data').eq('id',id).single();
-    if(error){setStatus('بازکردن پروژه ناموفق بود: '+error.message);return}
-    try{await applySnapshot(data.project_data);cloudCurrentProjectId=data.id;setStatus('پروژهٔ ابری با موفقیت باز شد.')}catch(e){setStatus('ساختار پروژه قابل بازکردن نیست: '+e.message)}
+    try{
+     const {client}=await ensureCloudAuth();
+     status.textContent='در حال بازکردن پروژه…';
+     const {data,error}=await client.from('afterryu_projects').select('id,project_data').eq('id',id).single();
+     if(error)throw error;
+     await applySnapshot(data.project_data);cloudCurrentProjectId=data.id;status.textContent='پروژهٔ ابری با موفقیت باز شد.';
+    }catch(err){status.textContent=cloudErrorText(err)}
    }
-   $('#cloudConnect').onclick=async()=>{if(await connectCloud())await loadCloudList()};
+   $('#cloudConnect').onclick=async()=>{try{await ensureCloudAuth();status.textContent='اتصال موفق بود.';await loadCloudList()}catch(err){status.textContent=cloudErrorText(err)}};
    $('#cloudSave').onclick=saveCloud;
-   $('#cloudRefresh').onclick=loadCloudList;
-   connectCloud().then(ok=>{if(ok)loadCloudList()});
+   $('#cloudRefresh').onclick=async()=>{try{await loadCloudList();status.textContent='فهرست به‌روزرسانی شد.'}catch(err){status.textContent=cloudErrorText(err)}};
+   ensureCloudAuth().then(loadCloudList).then(()=>{status.textContent='به فضای ابری متصل شدی.'}).catch(err=>{status.textContent=cloudErrorText(err)});
   }else if(hubPage==='community'){
-   const posts=JSON.parse(localStorage.getItem('afterryu-community')||'[]');
-   hubContent.innerHTML='<div class="hub-notice">انجمن فعلاً روی همین دستگاه و مرورگر به شکل آزمایشی کار می‌کند؛ ارسال عمومی و حساب کاربری سروری هنوز متصل نیست.</div><form id="communityForm"><label>عنوان پست</label><input id="postTitle" maxlength="70" required placeholder="مثلاً اولین انیمیشن مانگای من"><label>متن پست</label><textarea id="postBody" maxlength="600" required placeholder="تجربه یا پرسشت را بنویس..."></textarea><button class="primary">ثبت محلی پست</button></form><h3>گفتگوهای این دستگاه</h3>'+(posts.length?posts.slice().reverse().map(p=>'<article class="hub-post"><b>'+safeText(p.title)+'</b><p>'+safeText(p.body)+'</p><small class="hub-muted">'+new Date(p.time).toLocaleString('fa-IR')+'</small></article>').join(''):'<p class="hub-muted">هنوز پستی ثبت نشده است.</p>');
-   $('#communityForm').onsubmit=e=>{e.preventDefault();posts.push({title:$('#postTitle').value.trim(),body:$('#postBody').value.trim(),time:Date.now()});localStorage.setItem('afterryu-community',JSON.stringify(posts.slice(-50)));renderHub()};
+   hubContent.innerHTML='<div class="hub-notice">پست‌ها پس از ثبت در صف بررسی قرار می‌گیرند و فقط محتوای تأییدشده برای دیگران نمایش داده می‌شود. از نوشتن اطلاعات شخصی خودداری کن.</div><form id="communityForm"><label>عنوان پست</label><input id="postTitle" maxlength="90" required minlength="3" placeholder="مثلاً اولین انیمیشن مانگای من"><label>متن پست</label><textarea id="postBody" maxlength="1200" required minlength="3" placeholder="تجربه یا پرسشت را بنویس…"></textarea><button class="primary">ارسال برای بررسی</button></form><p id="communityStatus" class="hub-muted" aria-live="polite"></p><h3>پست‌های تأییدشده</h3><div id="communityPosts"></div>';
+   const status=$('#communityStatus'),list=$('#communityPosts');
+   async function refreshCommunity(){
+    const {client}=await ensureCloudAuth();
+    const {data,error}=await client.from('afterryu_posts').select('id,title,body,created_at').order('created_at',{ascending:false}).limit(30);
+    if(error)throw error;
+    list.innerHTML=data.length?data.map(p=>'<article class="hub-post"><b>'+safeText(p.title)+'</b><p>'+safeText(p.body)+'</p><small class="hub-muted">'+safeText(new Date(p.created_at).toLocaleString("fa-IR"))+'</small></article>').join(''):'<p class="hub-muted">هنوز پست تأییدشده‌ای وجود ندارد.</p>';
+   }
+   $('#communityForm').onsubmit=async e=>{
+    e.preventDefault();status.textContent='در حال ارسال…';
+    try{const {client,user}=await ensureCloudAuth();const {error}=await client.from('afterryu_posts').insert({author_id:user.id,title:$('#postTitle').value.trim(),body:$('#postBody').value.trim(),moderation_state:'pending'});if(error)throw error;status.textContent='پست ثبت شد و در صف بررسی قرار گرفت.';$('#communityForm').reset()}
+    catch(err){status.textContent=cloudErrorText(err)}
+   };
+   refreshCommunity().catch(err=>{list.textContent=cloudErrorText(err)});
   }else if(hubPage==='presets'){
-   const ratings=JSON.parse(localStorage.getItem('afterryu-ratings')||'{}');
-   hubContent.innerHTML='<div class="hub-notice">امتیازها فعلاً محلی و آزمایشی هستند و بین کاربران همگام نمی‌شوند. این موارد نمونهٔ پریست‌اند، نه فایل‌های پریست قابل نصب.</div><div class="hub-grid">'+presets.map(p=>{const r=ratings[p.id]||{sum:0,count:0,mine:0};return '<article class="hub-card"><h3>'+p.name+'</h3><p>'+p.desc+'</p><div class="hub-muted">میانگین: '+(r.count?(r.sum/r.count).toFixed(1):'بدون امتیاز')+' از ۵ · '+r.count+' رأی</div><div class="hub-rating" aria-label="امتیاز دادن به '+p.name+'">'+[1,2,3,4,5].map(n=>'<button data-rate="'+p.id+'" data-value="'+n+'" aria-label="'+n+' ستاره">'+(n<=(r.mine||0)?'★':'☆')+'</button>').join('')+'</div></article>'}).join('')+'</div>';
-   hubContent.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{const all=JSON.parse(localStorage.getItem('afterryu-ratings')||'{}'),id=b.dataset.rate,n=Number(b.dataset.value),r=all[id]||{sum:0,count:0,mine:0};if(r.mine){r.sum-=r.mine}else r.count++;r.sum+=n;r.mine=n;all[id]=r;localStorage.setItem('afterryu-ratings',JSON.stringify(all));renderHub()});
+   hubContent.innerHTML='<div class="hub-notice">امتیاز شما در حساب ناشناس ذخیره می‌شود. میانگین عمومی هنوز فعال نشده؛ این چهار مورد نمونهٔ پریست هستند و فایل قابل نصب نیستند.</div><div class="hub-grid">'+presets.map(p=>'<article class="hub-card"><h3>'+p.name+'</h3><p>'+p.desc+'</p><div class="hub-rating">'+[1,2,3,4,5].map(n=>'<button data-rate="'+p.id+'" data-value="'+n+'" aria-label="'+n+' ستاره">☆</button>').join('')+'</div><p class="hub-muted" id="rating-'+p.id+'">امتیاز شما: ثبت نشده</p></article>').join('')+'</div><p id="ratingStatus" class="hub-muted" aria-live="polite"></p>';
+   const status=$('#ratingStatus');
+   async function loadMyRatings(){
+    const {client,user}=await ensureCloudAuth();
+    const {data,error}=await client.from('afterryu_preset_ratings').select('preset_key,rating').eq('user_id',user.id);
+    if(error)throw error;
+    const mine=Object.fromEntries(data.map(x=>[x.preset_key,x.rating]));
+    presets.forEach(p=>{const n=mine[p.id]||0;const out=$('#rating-'+p.id);if(out)out.textContent=n?'امتیاز شما: '+n+' از ۵':'امتیاز شما: ثبت نشده';hubContent.querySelectorAll('[data-rate="'+p.id+'"]').forEach(b=>b.textContent=Number(b.dataset.value)<=n?'★':'☆')});
+   }
+   hubContent.querySelectorAll('[data-rate]').forEach(b=>b.onclick=async()=>{
+    try{const {client,user}=await ensureCloudAuth();const {error}=await client.from('afterryu_preset_ratings').upsert({user_id:user.id,preset_key:b.dataset.rate,rating:Number(b.dataset.value)},{onConflict:'user_id,preset_key'});if(error)throw error;status.textContent='امتیاز ثبت شد.';await loadMyRatings()}
+    catch(err){status.textContent=cloudErrorText(err)}
+   });
+   loadMyRatings().catch(err=>{status.textContent=cloudErrorText(err)});
   }else if(hubPage==='report'){
-   hubContent.innerHTML='<div class="hub-notice">این فرم ثبت گزارش محلی و نمایشی است. گزارش به مدیر یا سرور ارسال نمی‌شود. اطلاعات شخصی یا رمز عبور وارد نکن.</div><form id="reportForm"><label>نوع تخلف</label><select id="reportType"><option>محتوای نامناسب</option><option>آزار یا توهین</option><option>اسپم یا تبلیغ</option><option>نقض حقوق سازنده</option><option>سایر</option></select><label>شناسه یا عنوان محتوا (اختیاری)</label><input id="reportTarget" maxlength="100" placeholder="نام پست یا پریست"><label>توضیح کوتاه</label><textarea id="reportReason" maxlength="500" required placeholder="دلیل گزارش را بدون اطلاعات شخصی شرح بده"></textarea><button class="primary">ثبت گزارش آزمایشی</button></form><div id="reportStatus" class="hub-muted"></div>';
-   $('#reportForm').onsubmit=e=>{e.preventDefault();const reports=JSON.parse(localStorage.getItem('afterryu-reports')||'[]');reports.push({type:$('#reportType').value,target:$('#reportTarget').value,reason:$('#reportReason').value,time:Date.now()});localStorage.setItem('afterryu-reports',JSON.stringify(reports.slice(-30)));$('#reportStatus').textContent='گزارش در همین مرورگر ذخیره شد؛ برای بررسی انسانی ارسال نشده است.';$('#reportForm').reset()};
+   hubContent.innerHTML='<div class="hub-notice">گزارش‌ها به صورت خصوصی برای بررسی ثبت می‌شوند. اطلاعات شخصی یا رمز عبور ننویس.</div><form id="reportForm"><label>نوع تخلف</label><select id="reportType"><option>محتوای نامناسب</option><option>آزار یا توهین</option><option>اسپم یا تبلیغ</option><option>نقض حقوق سازنده</option><option>سایر</option></select><label>شناسه یا عنوان محتوا (اختیاری)</label><input id="reportTarget" maxlength="100" placeholder="نام پست یا پریست"><label>توضیح کوتاه</label><textarea id="reportReason" maxlength="500" required minlength="5" placeholder="دلیل گزارش را بدون اطلاعات شخصی شرح بده"></textarea><button class="primary">ارسال گزارش</button></form><p id="reportStatus" class="hub-muted" aria-live="polite"></p>';
+   $('#reportForm').onsubmit=async e=>{
+    e.preventDefault();const status=$('#reportStatus');status.textContent='در حال ارسال…';
+    try{const {client,user}=await ensureCloudAuth();const target=$('#reportTarget').value.trim(),reason=$('#reportReason').value.trim();const fullReason=(target?'هدف: '+target+'\n':'')+reason;const {error}=await client.from('afterryu_reports').insert({reporter_id:user.id,content_type:'other',content_id:null,reason:fullReason.slice(0,500)});if(error)throw error;status.textContent='گزارش به صورت خصوصی ثبت شد.';$('#reportForm').reset()}
+    catch(err){status.textContent=cloudErrorText(err)}
+   };
   }else if(hubPage==='support'){
-   hubContent.innerHTML='<div class="hub-notice">پشتیبانی آنلاین و تیکت سروری هنوز راه‌اندازی نشده است. این فرم فقط پیش‌نویس محلی می‌سازد.</div><form id="supportForm"><label>موضوع</label><select id="supportTopic"><option>مشکل فنی</option><option>آموزش و راهنمایی</option><option>پیشنهاد قابلیت</option><option>گزارش باگ</option></select><label>شرح مشکل یا درخواست</label><textarea id="supportBody" maxlength="1000" required placeholder="مراحل رخداد و پیام خطا را بنویس..."></textarea><button class="primary">ساخت پیش‌نویس پشتیبانی</button></form><div id="supportStatus" class="hub-muted"></div>';
-   $('#supportForm').onsubmit=e=>{e.preventDefault();const draft='موضوع: '+$('#supportTopic').value+'\n\n'+$('#supportBody').value;try{localStorage.setItem('afterryu-support-draft',draft)}catch(e){}$('#supportStatus').textContent='پیش‌نویس روی همین دستگاه ذخیره شد. هنوز به تیم پشتیبانی ارسال نشده است.'};
+   hubContent.innerHTML='<div class="hub-notice">درخواست پشتیبانی به صورت خصوصی ثبت می‌شود. برای حفظ حریم خصوصی، اطلاعات شناسایی‌کننده یا رمز عبور ننویس.</div><form id="supportForm"><label>موضوع</label><select id="supportTopic"><option>مشکل فنی</option><option>آموزش و راهنمایی</option><option>پیشنهاد قابلیت</option><option>گزارش باگ</option></select><label>شرح مشکل یا درخواست</label><textarea id="supportBody" maxlength="1000" minlength="10" required placeholder="مراحل رخداد و پیام خطا را بنویس…"></textarea><button class="primary">ارسال درخواست پشتیبانی</button></form><p id="supportStatus" class="hub-muted" aria-live="polite"></p>';
+   $('#supportForm').onsubmit=async e=>{
+    e.preventDefault();const status=$('#supportStatus');status.textContent='در حال ارسال…';
+    try{const {client,user}=await ensureCloudAuth();const topic=$('#supportTopic').value;const category=topic==='مشکل فنی'?'technical':topic==='آموزش و راهنمایی'?'learning':topic==='پیشنهاد قابلیت'?'feature':topic==='گزارش باگ'?'bug':'other';const {error}=await client.from('afterryu_support_tickets').insert({user_id:user.id,category,subject:topic,message:$('#supportBody').value.trim()});if(error)throw error;status.textContent='درخواست پشتیبانی ثبت شد.';$('#supportForm').reset()}
+    catch(err){status.textContent=cloudErrorText(err)}
+   };
   }else if(hubPage==='roadmap'){
    const roadmapItems=[
     ['موتور اصلی','نیمه‌کاره','پیش‌نمایش Canvas و حرکت پایه؛ نیازمند scene graph و موتور رندر پایدار.'],
