@@ -153,27 +153,60 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 <div class="bottom-note">Afterryu Editor · Creative tools for manga animation & AMV editing</div>
 </div>
 <div class="modal" id="exportModal"><div class="modal-card"><h2 data-i18n="exportReady">آماده‌سازی خروجی</h2><p data-i18n="exportInfo">این نسخه، پیش‌نمایش رابط کاربری است. موتور رندر و خروجی نهایی ویدیو در مرحله بعدی توسعه اضافه می‌شود.</p><button class="primary" id="closeModal" data-i18n="understood">متوجه شدم</button></div></div>
+
 <script>
-const $=s=>document.querySelector(s);let currentFile=null,playing=false,fx=[],layerCount=3,lang='fa';
-const dict={
-fa:{tagline:'استودیوی انیمیت مانگا و تدوین AMV',beta:'نسخهٔ پیش‌نمایش',theme:'تم',new:'پروژه جدید',export:'خروجی',tools:'ابزارهای ویرایش',import:'ورود فایل',upload:'بارگذاری تصویر یا ویدیو',editTools:'ابزارهای اصلی',select:'انتخاب',crop:'برش',brush:'قلم',mask:'ماسک',animate:'انیمیت',text:'متن',motion:'حرکت',color:'رنگ',quick:'دسترسی سریع',addLayer:'افزودن لایه',keyframe:'ثبت کی‌فریم',untitled:'پروژه بدون عنوان',dropTitle:'ایده‌ات را به تصویر تبدیل کن',dropDesc:'یک تصویر یا ویدیو وارد کن تا ویرایش را شروع کنی.',chooseFile:'انتخاب فایل',noFile:'هنوز فایلی انتخاب نشده',timeline:'تایم‌لاین چندلایه',play:'پخش',imageTrack:'تصویر اصلی',motionTrack:'حرکت',effectTrack:'افکت‌ها',audioTrack:'صدا / موسیقی',layers:'لایه‌ها',baseLayer:'تصویر اصلی',motionLayer:'حرکت مو',fxLayer:'افکت نور',properties:'تنظیمات حرکت',speed:'سرعت انیمیشن',intensity:'شدت حرکت',opacity:'شفافیت لایه',resolution:'کیفیت خروجی',effects:'افکت‌های سینمایی',glow:'درخشش',electric:'الکتریکی',fire:'آتش',energy:'انرژی',blur:'موشن‌بلر',light:'نورپردازی',fxHint:'یک افکت را انتخاب کن تا به پیش‌نمایش اضافه شود.',exportReady:'آماده‌سازی خروجی',exportInfo:'این نسخه، پیش‌نمایش رابط کاربری است. موتور رندر و خروجی نهایی ویدیو در مرحله بعدی توسعه اضافه می‌شود.',understood:'متوجه شدم',newProject:'پروژه جدید',fileLoaded:'فایل بارگذاری شد',layerAdded:'لایه جدید اضافه شد',keyAdded:'کی‌فریم نمونه ثبت شد',playNow:'در حال پخش پیش‌نمایش',stopNow:'پخش متوقف شد',selected:'ابزار انتخاب‌شده'},
-en:{tagline:'Manga animation & AMV editing studio',beta:'Preview build',theme:'Theme',new:'New project',export:'Export',tools:'Editing tools',import:'Import media',upload:'Upload image or video',editTools:'Core tools',select:'Select',crop:'Crop',brush:'Brush',mask:'Mask',animate:'Animate',text:'Text',motion:'Motion',color:'Color',quick:'Quick actions',addLayer:'Add layer',keyframe:'Add keyframe',untitled:'Untitled project',dropTitle:'Turn your idea into a scene',dropDesc:'Import an image or video to start editing.',chooseFile:'Choose file',noFile:'No file selected yet',timeline:'Multi-layer timeline',play:'Play',imageTrack:'Main image',motionTrack:'Motion',effectTrack:'Effects',audioTrack:'Audio / music',layers:'Layers',baseLayer:'Main image',motionLayer:'Hair motion',fxLayer:'Light effect',properties:'Motion settings',speed:'Animation speed',intensity:'Motion intensity',opacity:'Layer opacity',resolution:'Export quality',effects:'Cinematic effects',glow:'Glow',electric:'Electric',fire:'Fire',energy:'Energy',blur:'Motion blur',light:'Lighting',fxHint:'Choose an effect to add it to the preview.',exportReady:'Export setup',exportInfo:'This build is a UI preview. The rendering engine and final video export will be added in the next development stage.',understood:'Got it',newProject:'New project',fileLoaded:'File loaded',layerAdded:'New layer added',keyAdded:'Sample keyframe added',playNow:'Preview playing',stopNow:'Playback stopped',selected:'Selected tool'}
-};
-function tr(k){return dict[lang][k]||k}
-function setLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.querySelectorAll('[data-i18n]').forEach(e=>{let k=e.dataset.i18n;if(dict[lang][k])e.textContent=dict[lang][k]});$('#langBtn').textContent=lang==='fa'?'EN':'فا'}
-$('#langBtn').onclick=()=>{lang=lang==='fa'?'en':'fa';setLang()};
-$('#themeBtn').onclick=()=>document.body.classList.toggle('light');
-$('#uploadBtn').onclick=$('#stageUpload').onclick=()=>$('#fileInput').click();
-$('#fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;currentFile=f;$('#fileStatus').textContent=f.name;$('#projectName').textContent=f.name;$('#emptyState').hidden=true;const c=$('#preview');c.hidden=false;const ctx=c.getContext('2d');if(f.type.startsWith('image/')){const img=new Image();img.onload=()=>{let scale=Math.min(900/img.width,500/img.height,1);c.width=img.width*scale;c.height=img.height*scale;ctx.drawImage(img,0,0,c.width,c.height)};img.src=URL.createObjectURL(f)}else{c.width=640;c.height=360;ctx.fillStyle='#141827';ctx.fillRect(0,0,640,360);ctx.fillStyle='#fff';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText('Video imported · preview placeholder',320,180)}};
-document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tool]').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#fxStatus').textContent=tr('selected')+': '+b.innerText.trim()});
-document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{b.classList.toggle('active-effect');let name=b.dataset.fx;if(fx.includes(name))fx=fx.filter(x=>x!==name);else fx.push(name);$('#fxStatus').textContent=fx.length?b.innerText.trim()+' · '+fx.length:tr('fxHint')});
-function addLayer(){layerCount++;let d=document.createElement('div');d.className='layer';d.innerHTML='<span class="dot" style="background:var(--accent2)"></span><span>Layer '+layerCount+'</span><small>◉</small>';$('#layerList').append(d);$('#fxStatus').textContent=tr('layerAdded')}
-$('#addLayer').onclick=$('#plusLayer').onclick=addLayer;
-$('#addKey').onclick=()=>{$('#fxStatus').textContent=tr('keyAdded');document.querySelectorAll('.trackbar')[1].insertAdjacentHTML('beforeend','<span style="position:absolute;left:55%;top:8px;color:#fff">◆</span>')};
-$('#speed').oninput=e=>$('#speedVal').textContent=e.target.value+'%';$('#intensity').oninput=e=>$('#intensityVal').textContent=e.target.value+'%';$('#opacity').oninput=e=>$('#opacityVal').textContent=e.target.value+'%';
-$('#playBtn').onclick=()=>{playing=!playing;$('#playBtn').innerHTML=playing?'Ⅱ Pause':'▶ '+tr('play');$('#fxStatus').textContent=tr(playing?'playNow':'stopNow')};$('#stopBtn').onclick=()=>{playing=false;$('#playBtn').innerHTML='▶ '+tr('play');$('#fxStatus').textContent=tr('stopNow')};
-$('#exportBtn').onclick=()=>$('#exportModal').classList.add('show');$('#closeModal').onclick=()=>$('#exportModal').classList.remove('show');$('#exportModal').onclick=e=>{if(e.target.id==='exportModal')e.currentTarget.classList.remove('show')};
-$('#newBtn').onclick=()=>{if(confirm(tr('newProject')+'?')){currentFile=null;$('#fileInput').value='';$('#preview').hidden=true;$('#emptyState').hidden=false;$('#fileStatus').textContent=tr('noFile');$('#projectName').textContent=tr('untitled');fx=[];document.querySelectorAll('[data-fx]').forEach(b=>b.classList.remove('active-effect'))}};
-$('#fitBtn').onclick=()=>$('#zoom').textContent='Fit';$('#undoBtn').onclick=()=>$('#fxStatus').textContent='Undo';$('#redoBtn').onclick=()=>$('#fxStatus').textContent='Redo';
+/* Afterryu browser animation engine v1 */
+(()=>{
+ const $=s=>document.querySelector(s), canvas=$('#preview'), stage=$('#stage');
+ const ctx=canvas.getContext('2d',{alpha:false});
+ const state={asset:null,kind:'none',video:null,playing:false,t:0,duration:10,last:0,keys:[],effects:new Set(),raf:0,recording:false};
+ canvas.width=1280;canvas.height=720;canvas.hidden=false;
+ $('#emptyState').hidden=false;
+ function fit(){const w=canvas.width,h=canvas.height;ctx.fillStyle='#080b13';ctx.fillRect(0,0,w,h);if(!state.asset)return;
+  const a=state.asset,sw=a.videoWidth||a.naturalWidth||a.width,sh=a.videoHeight||a.naturalHeight||a.height;if(!sw||!sh)return;
+  const scale=Math.min(w/sw,h/sh)*.88,iw=sw*scale,ih=sh*scale;
+  const p=pose(state.t);ctx.save();ctx.translate(w/2+p.x,h/2+p.y);ctx.rotate(p.r);ctx.globalAlpha=p.opacity;
+  let filter=[];if(state.effects.has('glow'))filter.push('brightness(1.18)','saturate(1.3)');if(state.effects.has('blur'))filter.push('blur(2px)');if(state.effects.has('light'))filter.push('contrast(1.12)','brightness(1.1)');ctx.filter=filter.join(' ')||'none';
+  ctx.drawImage(a,-iw/2,-ih/2,iw,ih);ctx.restore();ctx.filter='none';ctx.globalAlpha=1;
+  if(state.effects.has('electric')){ctx.save();ctx.strokeStyle='#7cecff';ctx.shadowColor='#69dfff';ctx.shadowBlur=22;ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<8;i++){let x=160+i*140,y=90+((i*71+Math.floor(state.t*20))%500);ctx.moveTo(x,y);ctx.lineTo(x+28,y-45);ctx.lineTo(x+17,y+15);ctx.lineTo(x+55,y-24)}ctx.stroke();ctx.restore()}
+  if(state.effects.has('fire')){let g=ctx.createRadialGradient(640,650,10,640,650,420);g.addColorStop(0,'#ffb34755');g.addColorStop(1,'#ff3b2020');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+  if(state.effects.has('energy')){ctx.save();ctx.strokeStyle='#b49aff88';ctx.lineWidth=7;ctx.shadowColor='#a78bfa';ctx.shadowBlur=28;ctx.beginPath();ctx.ellipse(640,360,iw*.57,ih*.57,Math.sin(state.t)*.08,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ }
+ function pose(t){if(!state.keys.length){let sway=Number($('#intensity').value)/100*12;return{x:Math.sin(t*Number($('#speed').value)/25)*sway,y:Math.cos(t*.8)*sway*.35,r:0,opacity:Number($('#opacity').value)/100}}
+  let keys=[...state.keys].sort((a,b)=>a.t-b.t);if(t<=keys[0].t)return keys[0];if(t>=keys.at(-1).t)return keys.at(-1);let i=keys.findIndex((k,j)=>j<keys.length-1&&t>=k.t&&t<=keys[j+1].t),a=keys[i],b=keys[i+1],f=(t-a.t)/(b.t-a.t);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,r:a.r+(b.r-a.r)*f,opacity:a.opacity+(b.opacity-a.opacity)*f}}
+ function draw(){fit();let pct=state.t/state.duration;document.querySelectorAll('.playhead').forEach(p=>p.style.left=(pct*100)+'%');$('#fileStatus').textContent=state.asset?($('#fileStatus').dataset.filename||'Media loaded'):'No media';}
+ function tick(now){if(!state.playing)return;if(!state.last)state.last=now;state.t+=(now-state.last)/1000;state.last=now;if(state.t>=state.duration){state.t=0;if(!state.recording)state.playing=false}draw();state.raf=requestAnimationFrame(tick)}
+ function play(){if(!state.asset){$('#fxStatus').textContent='ابتدا یک تصویر یا ویدیو وارد کن.';return}state.playing=true;state.last=0;cancelAnimationFrame(state.raf);state.raf=requestAnimationFrame(tick);$('#playBtn').textContent='Ⅱ توقف'}
+ function stop(){state.playing=false;cancelAnimationFrame(state.raf);state.t=0;draw();$('#playBtn').textContent='▶ پخش'}
+ function addKey(){if(!state.asset){$('#fxStatus').textContent='ابتدا فایل وارد کن.';return}const k={t:state.t,x:Math.sin(state.keys.length*1.7)*Number($('#intensity').value)*.8,y:Math.cos(state.keys.length*1.2)*Number($('#intensity').value)*.5,r:0,opacity:Number($('#opacity').value)/100};state.keys.push(k);$('#fxStatus').textContent='کی‌فریم در '+state.t.toFixed(2)+' ثانیه ثبت شد · '+state.keys.length+' کلید';const bar=document.querySelectorAll('.trackbar')[1];bar.insertAdjacentHTML('beforeend','<span style="position:absolute;left:'+Math.min(96,state.t/state.duration*100)+'%;top:7px;color:#fff;text-shadow:0 0 7px #fff">◆</span>')}
+ function load(f){if(!f)return;stop();state.keys=[];state.asset=null;state.video=null;$('#emptyState').hidden=true;$('#fileStatus').dataset.filename=f.name;$('#fileStatus').textContent=f.name;$('#projectName').textContent=f.name;
+  const url=URL.createObjectURL(f);if(f.type.startsWith('image/')){const im=new Image();im.onload=()=>{state.asset=im;state.kind='image';draw()};im.src=url}
+  else if(f.type.startsWith('video/')){const v=document.createElement('video');v.src=url;v.muted=true;v.loop=true;v.playsInline=true;v.onloadedmetadata=()=>{state.asset=v;state.video=v;state.kind='video';state.duration=Math.min(60,v.duration||10);draw()};v.play().catch(()=>{})}
+  else {$('#fxStatus').textContent='این فرمت پشتیبانی نمی‌شود.'}
+ }
+ $('#fileInput').onchange=e=>load(e.target.files[0]);
+ $('#uploadBtn').onclick=$('#stageUpload').onclick=()=>$('#fileInput').click();
+ $('#playBtn').onclick=()=>state.playing?stop():play();
+ $('#stopBtn').onclick=stop;
+ $('#addKey').onclick=addKey;
+ $('#speed').oninput=e=>{$('#speedVal').textContent=e.target.value+'%';draw()};
+ $('#intensity').oninput=e=>{$('#intensityVal').textContent=e.target.value+'%';draw()};
+ $('#opacity').oninput=e=>{$('#opacityVal').textContent=e.target.value+'%';draw()};
+ document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{let id=b.dataset.fx;b.classList.toggle('active-effect');state.effects.has(id)?state.effects.delete(id):state.effects.add(id);draw();$('#fxStatus').textContent='افکت فعال: '+[...state.effects].join('، ')});
+ $('#newBtn').onclick=()=>{stop();state.asset=null;state.keys=[];state.effects.clear();$('#fileInput').value='';$('#emptyState').hidden=false;$('#fileStatus').textContent='هنوز فایلی انتخاب نشده';$('#projectName').textContent='پروژه بدون عنوان';document.querySelectorAll('[data-fx]').forEach(b=>b.classList.remove('active-effect'));draw()};
+ $('#undoBtn').onclick=()=>{state.keys.pop();draw();$('#fxStatus').textContent='آخرین کی‌فریم حذف شد'};
+ $('#redoBtn').onclick=()=>{$('#fxStatus').textContent='فعلاً عملی برای بازانجام وجود ندارد'};
+ $('#fitBtn').onclick=()=>{$('#zoom').textContent='Fit';draw()};
+ $('#exportBtn').onclick=async()=>{
+  if(!state.asset){$('#fxStatus').textContent='برای خروجی ابتدا یک فایل وارد کن.';return}
+  if(!canvas.captureStream||!window.MediaRecorder){$('#fxStatus').textContent='مرورگر شما ضبط ویدیو را پشتیبانی نمی‌کند.';return}
+  const stream=canvas.captureStream(30);let mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){$('#fxStatus').textContent='ساخت خروجی در این مرورگر ممکن نشد.';return}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{let blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Afterryu-animation.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);$('#fxStatus').textContent='خروجی ویدیو آماده شد: Afterryu-animation.webm';stream.getTracks().forEach(t=>t.stop())};
+  state.t=0;draw();rec.start();state.recording=true;state.playing=true;state.last=0;let start=performance.now();function capture(now){if(now-start>=state.duration*1000){state.playing=false;state.recording=false;rec.stop();return}state.t=(now-start)/1000;if(state.video&&state.video.paused)state.video.play().catch(()=>{});draw();requestAnimationFrame(capture)}requestAnimationFrame(capture);$('#fxStatus').textContent='در حال رندر و ضبط پیش‌نمایش…'
+ };
+ stage.addEventListener('dragover',e=>{e.preventDefault();stage.style.outline='2px solid #9b83ff'});stage.addEventListener('dragleave',()=>stage.style.outline='');stage.addEventListener('drop',e=>{e.preventDefault();stage.style.outline='';load(e.dataTransfer.files[0])});
+ draw();
+})();
 </script>
 </body></html>
