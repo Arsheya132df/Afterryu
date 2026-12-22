@@ -115,7 +115,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 <div class="app">
 <header class="top">
  <div class="brand"><div class="logo">A</div><div><h1>Afterryu Editor</h1><small data-i18n="tagline">استودیوی انیمیت مانگا و تدوین AMV</small></div></div>
- <div class="top-actions"><span class="pill" data-i18n="beta">نسخهٔ پیش‌نمایش</span><button class="ghost" id="langBtn">EN</button><button class="ghost" id="themeBtn">☼ <span data-i18n="theme">تم</span></button><button id="newBtn">＋ <span data-i18n="new">پروژه جدید</span></button><button class="primary" id="exportBtn">⇧ <span data-i18n="export">خروجی</span></button></div>
+ <div class="top-actions"><span class="pill" data-i18n="beta">نسخهٔ پیش‌نمایش</span><button class="ghost" id="langBtn">EN</button><button class="ghost" id="themeBtn">☼ <span data-i18n="theme">تم</span></button><button id="newBtn">＋ <span data-i18n="new">پروژه جدید</span></button><button id="saveProjectBtn">💾 <span>ذخیره پروژه</span></button><button id="openProjectBtn">📂 <span>بازکردن پروژه</span></button><input id="projectFileInput" class="file-input" type="file" accept=".afterryu,.json,application/json"><button class="primary" id="exportBtn">⇧ <span data-i18n="export">خروجی</span></button></div>
 </header>
 <nav class="mobile-tabs"><button onclick="document.getElementById('toolsPanel').scrollIntoView({behavior:'smooth'})">ابزارها</button><button onclick="document.getElementById('timelinePanel').scrollIntoView({behavior:'smooth'})">تایم‌لاین</button><button onclick="document.getElementById('layersPanel').scrollIntoView({behavior:'smooth'})">لایه‌ها</button></nav>
 <div class="layout">
@@ -217,6 +217,39 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#partDelete').onclick=()=>{if(!selectedPart)return;const i=partLayers.indexOf(selectedPart);if(i>=0)partLayers.splice(i,1);selectedPart=partLayers.at(-1)||null;renderPartList();draw()};
  const originalAddLayer=addLayer;
  $('#newBtn').addEventListener('click',()=>{partLayers.splice(0);selectedPart=null;renderPartList()});
+ 
+
+ /* AFTER RYU PROJECT CORE V1 */
+ const projectInput=$('#projectFileInput');
+ const historyStack=[],redoStack=[];let historyLock=false,autosaveTimer=0;
+ const clonePose=p=>({x:Number(p.x)||0,y:Number(p.y)||0,r:Number(p.r)||0,s:Number(p.s)||100,o:Number(p.o??p.opacity??100)});
+ function imageData(img){try{const c=document.createElement('canvas');c.width=img.naturalWidth||img.videoWidth||img.width;c.height=img.naturalHeight||img.videoHeight||img.height;c.getContext('2d').drawImage(img,0,0);return c.toDataURL('image/png')}catch(e){return null}}
+ function projectSnapshot(){return {version:1,name:$('#projectName').textContent,kind:state.kind,time:state.t,duration:state.duration,speed:Number($('#speed').value),intensity:Number($('#intensity').value),opacity:Number($('#opacity').value),effects:[...state.effects],mainImage:state.asset?imageData(state.asset):null,parts:partLayers.map(l=>({name:l.name,visible:l.visible,pose:clonePose(l.pose),keys:l.keys.map(k=>({...k})),image:imageData(l.img)}))}}
+ function pushHistory(){if(historyLock)return;const snap=projectSnapshot();if(!snap.mainImage&&!snap.parts.length)return;historyStack.push(JSON.stringify(snap));if(historyStack.length>40)historyStack.shift();redoStack.length=0;queueAutosave()}
+ function restoreImage(src){return new Promise((resolve,reject)=>{if(!src)return resolve(null);const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+ async function applySnapshot(snap){historyLock=true;stop();state.effects=new Set(snap.effects||[]);state.t=Number(snap.time)||0;state.duration=Math.max(1,Number(snap.duration)||10);$('#speed').value=snap.speed??50;$('#intensity').value=snap.intensity??50;$('#opacity').value=snap.opacity??100;$('#speedVal').textContent=$('#speed').value+'%';$('#intensityVal').textContent=$('#intensity').value+'%';$('#opacityVal').textContent=$('#opacity').value+'%';state.asset=await restoreImage(snap.mainImage);state.video=null;state.kind=state.asset?'image':'none';$('#emptyState').hidden=!!state.asset;$('#projectName').textContent=snap.name||'Afterryu Project';$('#fileStatus').textContent=state.asset?'Project image restored':'Project has no main image';partLayers.splice(0);for(const p of snap.parts||[]){const img=await restoreImage(p.image);if(img)partLayers.push({id:++partSeq,name:p.name||'Part',img,visible:p.visible!==false,pose:clonePose(p.pose||{}),keys:Array.isArray(p.keys)?p.keys:[]})}selectedPart=partLayers.at(-1)||null;renderPartList();$('[data-fx]').forEach(b=>b.classList.toggle('active-effect',state.effects.has(b.dataset.fx)));draw();historyLock=false}
+ function queueAutosave(){clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>{const snap=projectSnapshot();try{localStorage.setItem('afterryu-autosave',JSON.stringify(snap));say('ذخیره خودکار انجام شد.')}catch(e){say('فضای ذخیره مرورگر کافی نیست؛ از ذخیره پروژه استفاده کن.')}},900)}
+ function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),15000)}
+ function saveProject(){const snap=projectSnapshot();const blob=new Blob([JSON.stringify(snap)],{type:'application/json'});downloadBlob(blob,(snap.name||'Afterryu-Project').replace(/[\\/:*?"<>|]+/g,'_')+'.afterryu');try{localStorage.setItem('afterryu-autosave',JSON.stringify(snap))}catch(e){}say('فایل پروژه ذخیره شد.')}
+ async function openProject(file){try{const snap=JSON.parse(await file.text());if(!snap||snap.version!==1||!Array.isArray(snap.parts))throw Error('Invalid project');await applySnapshot(snap);pushHistory();say('پروژه با موفقیت باز شد.')}catch(e){say('فایل پروژه معتبر نیست یا آسیب دیده است.');}}
+ function undoProject(){if(historyStack.length<2){say('تاریخچه بیشتری وجود ندارد.');return}const current=historyStack.pop();redoStack.push(current);applySnapshot(JSON.parse(historyStack.at(-1)))}
+ function redoProject(){if(!redoStack.length){say('موردی برای بازانجام وجود ندارد.');return}const snap=redoStack.pop();historyStack.push(snap);applySnapshot(JSON.parse(snap))}
+ $('#saveProjectBtn').onclick=saveProject;$('#openProjectBtn').onclick=()=>projectInput.click();projectInput.onchange=e=>{if(e.target.files[0])openProject(e.target.files[0]);e.target.value=''};
+ $('#undoBtn').onclick=undoProject;$('#redoBtn').onclick=redoProject;
+ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}else if(mod&&e.key.toLowerCase()==='o'){e.preventDefault();projectInput.click()}else if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoProject():undoProject()}else if(e.code==='Space'){e.preventDefault();state.playing?stop():play()}});
+ $('#partList').addEventListener('click',e=>{if(e.target.closest('button'))return;const row=e.target.closest('.part-row');if(row){const layer=partLayers.find(x=>x.id===Number(row.dataset.id));if(layer)selectedPart=layer}});
+ const orderBar=document.createElement('div');orderBar.style.cssText='display:flex;gap:7px;margin-top:8px';orderBar.innerHTML='<button id="partUp" style="flex:1">↑ انتقال به جلو</button><button id="partDown" style="flex:1">↓ انتقال به عقب</button>';
+ $('#partDelete').after(orderBar);
+ function movePart(dir){if(!selectedPart)return;const i=partLayers.indexOf(selectedPart),j=i+dir;if(j<0||j>=partLayers.length)return;[partLayers[i],partLayers[j]]=[partLayers[j],partLayers[i]];renderPartList();draw();pushHistory()}
+ $('#partUp').onclick=()=>movePart(1);$('#partDown').onclick=()=>movePart(-1);
+ ['partX','partY','partR','partS','partO'].forEach(id=>$('#'+id).addEventListener('change',pushHistory));
+ $('#partKey').addEventListener('click',pushHistory);$('#partDelete').addEventListener('click',pushHistory);
+ $('#partAdd').addEventListener('click',()=>setTimeout(pushHistory,350));
+ $('#speed').addEventListener('change',pushHistory);$('#intensity').addEventListener('change',pushHistory);$('#opacity').addEventListener('change',pushHistory);
+ $('[data-fx]').forEach(b=>b.addEventListener('click',pushHistory));
+ $('#newBtn').addEventListener('click',()=>{historyStack.length=0;redoStack.length=0;queueAutosave()});
+ window.addEventListener('beforeunload',()=>{try{localStorage.setItem('afterryu-autosave',JSON.stringify(projectSnapshot()))}catch(e){}});
+ try{const saved=localStorage.getItem('afterryu-autosave');if(saved){const snap=JSON.parse(saved);if(snap&&snap.version===1){applySnapshot(snap).then(()=>{historyStack.push(JSON.stringify(projectSnapshot()));say('پروژه بازیابی‌شده از ذخیره خودکار بارگذاری شد.')})}}else pushHistory()}catch(e){say('بازیابی خودکار در دسترس نبود.')}
  
  applyLang();draw();
 })();
