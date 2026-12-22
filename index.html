@@ -70,6 +70,45 @@ button.primary{background:linear-gradient(135deg,#8b70f4,#6047c9)}
 @media(max-width:1050px){.layout{grid-template-columns:200px minmax(0,1fr)}.right-stack{grid-template-columns:1fr 1fr}.stage{min-height:380px}}
 @media(max-width:700px){.app{padding:8px}.top{margin:-8px -8px 10px;padding:10px 8px}.layout{grid-template-columns:1fr;gap:9px}.stage{min-height:280px}.workspace{padding:9px}.timeline{padding:10px}.track{grid-template-columns:74px 1fr;gap:6px}.track-name{font-size:9px}.tools{grid-template-columns:repeat(4,1fr)}.right-stack{grid-template-columns:1fr}.top-actions{gap:5px}.top-actions button{font-size:10px;padding:7px 8px}.brand{gap:8px}.logo{width:33px;height:33px}.brand h1{font-size:13px}.mobile-tabs button{font-size:10px}}
 
+
+/* Afterryu Pro workstation pass */
+:root{--bg:#080a10;--panel:#101522;--panel2:#171e2d;--line:#263148;--text:#e9edfa;--muted:#8390aa;--accent:#a18aff;--accent2:#53dfcc}
+body{background:radial-gradient(ellipse at 48% -32%,#382a66 0,transparent 52%),#080a10}
+.app{max-width:1920px;padding:0 14px 14px}
+.top{margin:0 -14px 12px;padding:10px 16px;min-height:60px;border-bottom:1px solid #29334a;background:#0b0e17f5}
+.layout{grid-template-columns:230px minmax(420px,1fr) 292px;gap:9px}
+.panel{border-radius:10px;background:#101522;border-color:#273249;box-shadow:0 5px 20px #0004}
+.panel-head{min-height:39px;padding:9px 12px;background:#151c2a;font-size:11px}
+.panel-body{padding:10px}
+.section-title{margin:13px 0 7px;font-size:9px;letter-spacing:.13em}
+button{border-radius:7px;background:#1a2333;border-color:#2b3850}
+.tool{min-height:62px;background:#141c2b;border-radius:7px}
+.tool.active{background:#292343;border-color:#9c82ff;box-shadow:inset 0 0 0 1px #9c82ff33}
+.main{gap:9px}
+.workspace{padding:10px}
+.stage{min-height:clamp(340px,56vh,680px);border-radius:7px;background-color:#090d16;border-color:#2a354c}
+.stage canvas{max-height:calc(56vh - 20px)}
+.empty{max-width:340px}
+.empty .big{font-size:52px}
+.empty p{color:#8794ad}
+.stage-footer{font-variant-numeric:tabular-nums}
+.timeline{padding:11px;background:#101522}
+.timeline-head{padding-bottom:8px;border-bottom:1px solid #283249}
+.tracks{gap:6px}
+.track{grid-template-columns:92px minmax(0,1fr)}
+.trackbar{height:34px;background:repeating-linear-gradient(90deg,#0b111c 0,#0b111c calc(10% - 1px),#202a3c calc(10% - 1px),#202a3c 10%);border-radius:5px}
+.clip{height:25px;margin-top:3px}
+.playhead{z-index:2}
+.right-stack{gap:9px}
+.layer{min-height:34px}
+.control{margin:11px 0}
+.control input[type=range]{height:4px}
+.effect-grid button{min-height:35px}
+.bottom-note{border-top:1px solid #202a3b;margin-top:12px}
+@media(min-width:1200px){.layout{min-height:calc(100vh - 116px)}.main{min-height:calc(100vh - 116px)}}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}}
+@media(max-width:700px){.app{padding:0 7px 10px}.top{margin:0 -7px 8px;padding:8px 9px;min-height:52px}.layout{grid-template-columns:1fr}.stage{min-height:290px}.stage canvas{max-height:270px}.track{grid-template-columns:70px minmax(0,1fr)}.right-stack{gap:8px}.panel{border-radius:8px}}
+
 </style>
 </head>
 <body>
