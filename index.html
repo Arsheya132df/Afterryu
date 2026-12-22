@@ -263,7 +263,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#partDelete').after(orderBar);
  function movePart(dir){if(!selectedPart)return;const i=partLayers.indexOf(selectedPart),j=i+dir;if(j<0||j>=partLayers.length)return;[partLayers[i],partLayers[j]]=[partLayers[j],partLayers[i]];renderPartList();draw();pushHistory()}
  $('#partUp').onclick=()=>movePart(1);$('#partDown').onclick=()=>movePart(-1);
- ['partX','partY','partR','partS','partO'].forEach(id=>$('#'+id).addEventListener('change',pushHistory));
+ ['partX','partY','partR','partS','partO','partPivotX','partPivotY'].forEach(id=>$('#'+id).addEventListener('change',pushHistory));
  $('#partKey').addEventListener('click',pushHistory);$('#partDelete').addEventListener('click',pushHistory);
  $('#partAdd').addEventListener('click',()=>setTimeout(pushHistory,350));
  $('#speed').addEventListener('change',pushHistory);$('#intensity').addEventListener('change',pushHistory);$('#opacity').addEventListener('change',pushHistory);
