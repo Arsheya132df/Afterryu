@@ -370,7 +370,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
    };
    refreshCommunity().catch(err=>{list.textContent=cloudErrorText(err)});
   }else if(hubPage==='presets'){
-   hubContent.innerHTML='<div class="hub-notice">امتیاز شما در حساب ناشناس ذخیره می‌شود. میانگین عمومی هنوز فعال نشده؛ این چهار مورد نمونهٔ پریست هستند و فایل قابل نصب نیستند.</div><div class="hub-grid">'+presets.map(p=>'<article class="hub-card"><h3>'+p.name+'</h3><p>'+p.desc+'</p><div class="hub-rating">'+[1,2,3,4,5].map(n=>'<button data-rate="'+p.id+'" data-value="'+n+'" aria-label="'+n+' ستاره">☆</button>').join('')+'</div><p class="hub-muted" id="rating-'+p.id+'">امتیاز شما: ثبت نشده</p></article>').join('')+'</div><p id="ratingStatus" class="hub-muted" aria-live="polite"></p>';
+   hubContent.innerHTML='<div class="hub-notice">امتیاز شما در حساب ناشناس ذخیره می‌شود. میانگین عمومی هنوز فعال نشده؛ این چهار مورد نمونهٔ پریست هستند و فایل قابل نصب نیستند.</div><div class="hub-grid">'+presets.map(p=>'<article class="hub-card"><h3>'+p.name+'</h3><p>'+p.desc+'</p><div class="hub-rating">'+[1,2,3,4,5].map(n=>'<button data-rate="'+p.id+'" data-value="'+n+'" aria-label="'+n+' ستاره">☆</button>').join('')+'</div><p class="hub-muted" id="rating-'+p.id+'">امتیاز شما: ثبت نشده</p><button data-apply-preset="'+p.id+'">اعمال پریست در پروژه</button></article>').join('')+'</div><p id="ratingStatus" class="hub-muted" aria-live="polite"></p>';
    const status=$('#ratingStatus');
    async function loadMyRatings(){
     const {client,user}=await ensureCloudAuth();
@@ -384,6 +384,16 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
     catch(err){status.textContent=cloudErrorText(err)}
    });
    loadMyRatings().catch(err=>{status.textContent=cloudErrorText(err)});
+   hubContent.querySelectorAll('[data-apply-preset]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.applyPreset;
+    if(id==='manga-glow')state.effects.add('glow');
+    if(id==='electric-aura')state.effects.add('electric');
+    if(id==='amv-cinematic')state.effects.add('light');
+    if(id==='soft-motion'){$('#speed').value=38;$('#intensity').value=25;$('#speedVal').textContent='38%';$('#intensityVal').textContent='25%'}
+    $('[data-fx]').forEach(x=>x.classList.toggle('active-effect',state.effects.has(x.dataset.fx)));
+    draw();pushHistory();status.textContent='پریست روی پروژه اعمال شد.';
+   });
+
   }else if(hubPage==='report'){
    hubContent.innerHTML='<div class="hub-notice">گزارش‌ها به صورت خصوصی برای بررسی ثبت می‌شوند. اطلاعات شخصی یا رمز عبور ننویس.</div><form id="reportForm"><label>نوع تخلف</label><select id="reportType"><option>محتوای نامناسب</option><option>آزار یا توهین</option><option>اسپم یا تبلیغ</option><option>نقض حقوق سازنده</option><option>سایر</option></select><label>شناسه یا عنوان محتوا (اختیاری)</label><input id="reportTarget" maxlength="100" placeholder="نام پست یا پریست"><label>توضیح کوتاه</label><textarea id="reportReason" maxlength="500" required minlength="5" placeholder="دلیل گزارش را بدون اطلاعات شخصی شرح بده"></textarea><button class="primary">ارسال گزارش</button></form><p id="reportStatus" class="hub-muted" aria-live="polite"></p>';
    $('#reportForm').onsubmit=async e=>{
