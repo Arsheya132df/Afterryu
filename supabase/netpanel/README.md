@@ -1,30 +1,44 @@
 # Afterryu Control — quota and subscription manager
 
-The public frontend in `index.html` is a browser-local demonstration for managing customers, service plans, allowance totals, expiry dates, internal support tickets, and CSV/JSON exports.
+Afterryu Control is a Persian RTL dashboard for managing customer records, generic service plans, manually recorded quota usage, subscription expiry, reports, and support tickets. It does not create connection profiles, credentials, or network access.
 
-## Current frontend behavior
+## Supabase backend
 
-- Responsive Persian RTL dashboard for mobile and desktop.
-- Customer records with service category, quota, manually entered usage, expiry date, and internal note.
-- Manual usage edits and subscription renewal.
-- Service plan creation and removal.
-- Basic operational reports, customer CSV export, JSON backup, and JSON restore.
-- Internal support-ticket list with open/closed state.
+A dedicated Supabase project has been created for this dashboard:
 
-## Important limitations
+- Project: `afterryu-control`
+- Project ref: `smqamzpvlwzrddubifom`
+- Region: `eu-central-1`
+- API URL: `https://smqamzpvlwzrddubifom.supabase.co`
 
-- The frontend stores data in the current browser's `localStorage`. It is not a shared database.
-- Usage is manually entered; there is no live metering or server integration.
-- There is no production login, multi-admin access control, payment processing, or remote customer portal.
-- Do not enter passwords, private keys, payment details, or other secrets into this demo.
-- The frontend does not generate network connection profiles or access credentials.
+The database schema is in `supabase/netpanel/schema.sql`. It creates administrator-only tables for customers, plans, usage events, and support tickets. Row Level Security is enabled on every exposed table. The `netpanel-usage` Edge Function is deployed with JWT verification enabled.
 
-## Backend scaffold status
+**Never put a Supabase secret/service-role key in the browser or in Git.** The frontend may use only the publishable key and authenticated user sessions.
 
-The files under `supabase/` are an un-deployed earlier quota/usage backend scaffold. They are not connected to the frontend. The existing Supabase project used by the anime website must remain separate and must not receive these migrations.
+## First administrator setup
 
-Before using any backend in production, create a dedicated project, review and adapt the schema to the generic service/plan model, configure authentication and RLS, and test with non-sensitive sample data. Never place a service-role key in browser code.
+1. Open the dashboard and create an account using an email address you control.
+2. Confirm the email if Supabase Auth asks for it, then sign in.
+3. In the Supabase SQL Editor for this dedicated project, run this once, replacing the email with the exact signup email:
 
-## Local testing
+```sql
+insert into public.netpanel_admins (user_id)
+select id from auth.users
+where email = 'YOUR_SIGNUP_EMAIL'
+on conflict (user_id) do nothing;
+```
 
-Open `index.html` in a modern browser. Data remains in that browser only. Use Settings → JSON backup before clearing browser data.
+4. Sign out and sign in again. The dashboard should then be able to read and manage records.
+
+Do not send account passwords or verification codes in chat.
+
+## Current limitations
+
+- Usage is manually entered or imported; automatic live metering requires an API from a server/service you own or are authorized to administer.
+- No payment processing or customer-facing portal is configured.
+- The backend stores generic quota/service metadata only, not passwords, private keys, or network connection strings.
+- The existing anime-site Supabase project is separate and must not be modified by this app.
+
+## Local development
+
+Open `index.html` in a modern browser. Configure the Supabase project URL and publishable key in the frontend's public configuration constants. Only the publishable key belongs there; never use a secret/service-role key.
