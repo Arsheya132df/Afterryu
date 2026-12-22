@@ -157,7 +157,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 <script>
 /* Afterryu browser animation engine v1.1 */
 (()=>{
- const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
  const canvas=$('#preview'),stage=$('#stage'),ctx=canvas.getContext('2d',{alpha:false});
  const state={asset:null,kind:'none',video:null,playing:false,t:0,duration:10,last:0,keys:[],effects:new Set(),raf:0,recording:false,tool:'select',layers:3,lang:'fa'};
  canvas.width=1280;canvas.height=720;
