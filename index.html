@@ -109,6 +109,21 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 @media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}}
 @media(max-width:700px){.app{padding:0 7px 10px}.top{margin:0 -7px 8px;padding:8px 9px;min-height:52px}.layout{grid-template-columns:1fr}.stage{min-height:290px}.stage canvas{max-height:270px}.track{grid-template-columns:70px minmax(0,1fr)}.right-stack{gap:8px}.panel{border-radius:8px}}
 
+
+/* Learning, community and support hub */
+.hub-nav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}.hub-nav button{flex:1;min-width:105px}
+.hub-modal{position:fixed;inset:0;z-index:20;background:#050711eF;backdrop-filter:blur(14px);display:none;overflow:auto;padding:clamp(10px,3vw,30px)}
+.hub-modal.open{display:block}.hub-shell{max-width:1080px;margin:0 auto;background:#111725;border:1px solid #303a54;border-radius:18px;box-shadow:0 24px 80px #0009;min-height:80vh;overflow:hidden}
+.hub-head{position:sticky;top:0;z-index:2;background:#111725ed;backdrop-filter:blur(12px);border-bottom:1px solid #2b354b;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hub-head h2{margin:0;font-size:17px}.hub-content{padding:18px}.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hub-card{background:#171f30;border:1px solid #2b354b;border-radius:13px;padding:14px}.hub-card h3{margin:0 0 7px;font-size:14px}.hub-card p{color:#a7b2c9;font-size:12px;margin:6px 0 12px}.hub-card button{margin-top:5px}
+.hub-muted{color:#96a1b8;font-size:12px}.hub-tag{display:inline-block;border:1px solid #51457e;color:#c5b7ff;border-radius:20px;padding:3px 8px;font-size:10px;margin:2px}
+.hub-content input,.hub-content textarea,.hub-content select{width:100%;background:#0d1320;border:1px solid #303b54;color:#eef2ff;border-radius:9px;padding:10px;margin:5px 0 10px}.hub-content textarea{min-height:90px;resize:vertical}
+.hub-steps{padding-inline-start:20px;color:#c4cce0;font-size:13px}.hub-steps li{margin:8px 0}.hub-rating{display:flex;gap:5px}.hub-rating button{font-size:20px;padding:5px 9px}
+.hub-post{border-bottom:1px solid #2b354b;padding:12px 0}.hub-post:last-child{border:0}.hub-notice{background:#29233e;border:1px solid #55467e;border-radius:10px;padding:10px;color:#d9d0ff;font-size:12px;margin-bottom:12px}
+.hub-kbd{font-family:ui-monospace,monospace;border:1px solid #47516b;background:#202a3d;border-radius:5px;padding:2px 6px;color:#fff}
+@media(max-width:650px){.hub-grid{grid-template-columns:1fr}.hub-head h2{font-size:14px}.hub-content{padding:12px}.hub-nav button{min-width:calc(50% - 8px)}}
+
 </style>
 </head>
 <body>
@@ -118,6 +133,7 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  <div class="top-actions"><span class="pill" data-i18n="beta">نسخهٔ پیش‌نمایش</span><button class="ghost" id="langBtn">EN</button><button class="ghost" id="themeBtn">☼ <span data-i18n="theme">تم</span></button><button id="newBtn">＋ <span data-i18n="new">پروژه جدید</span></button><button id="saveProjectBtn">💾 <span>ذخیره پروژه</span></button><button id="openProjectBtn">📂 <span>بازکردن پروژه</span></button><input id="projectFileInput" class="file-input" type="file" accept=".afterryu,.json,application/json"><button class="primary" id="exportBtn">⇧ <span data-i18n="export">خروجی</span></button></div>
 </header>
 <nav class="mobile-tabs"><button onclick="document.getElementById('toolsPanel').scrollIntoView({behavior:'smooth'})">ابزارها</button><button onclick="document.getElementById('timelinePanel').scrollIntoView({behavior:'smooth'})">تایم‌لاین</button><button onclick="document.getElementById('layersPanel').scrollIntoView({behavior:'smooth'})">لایه‌ها</button></nav>
+<nav class="hub-nav" aria-label="راهنما و جامعه"><button data-hub="learn">🎓 آموزش</button><button data-hub="community">👥 انجمن</button><button data-hub="presets">⭐ امتیاز پریست</button><button data-hub="report">⚑ گزارش محتوا</button><button data-hub="support">✉ پشتیبانی</button><button data-hub="plans">◇ پلن‌ها</button></nav>
 <div class="layout">
 <aside class="panel" id="toolsPanel"><div class="panel-head"><span data-i18n="tools">ابزارهای ویرایش</span><span>✦</span></div><div class="panel-body">
  <div class="section-title" data-i18n="import">ورود فایل</div><button class="primary" style="width:100%" id="uploadBtn">＋ <span data-i18n="upload">بارگذاری تصویر یا ویدیو</span></button><input class="file-input" id="fileInput" type="file" accept="image/*,video/*">
@@ -151,6 +167,10 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
 </aside>
 </div>
 <div class="bottom-note">Afterryu Editor · Creative tools for manga animation & AMV editing</div>
+</div>
+
+<div class="hub-modal" id="hubModal" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
+ <div class="hub-shell"><header class="hub-head"><h2 id="hubTitle">مرکز Afterryu</h2><button id="hubClose" aria-label="بستن">✕ بستن</button></header><main class="hub-content" id="hubContent"></main></div>
 </div>
 <div class="modal" id="exportModal"><div class="modal-card"><h2 data-i18n="exportReady">آماده‌سازی خروجی</h2><p data-i18n="exportInfo">این نسخه، پیش‌نمایش رابط کاربری است. موتور رندر و خروجی نهایی ویدیو در مرحله بعدی توسعه اضافه می‌شود.</p><button class="primary" id="closeModal" data-i18n="understood">متوجه شدم</button></div></div>
 
@@ -251,6 +271,56 @@ button{border-radius:7px;background:#1a2333;border-color:#2b3850}
  $('#newBtn').addEventListener('click',()=>{historyStack.length=0;redoStack.length=0;queueAutosave()});
  window.addEventListener('beforeunload',()=>{try{localStorage.setItem('afterryu-autosave',JSON.stringify(projectSnapshot()))}catch(e){}});
  try{const saved=localStorage.getItem('afterryu-autosave');if(saved){const snap=JSON.parse(saved);if(snap&&snap.version===1){applySnapshot(snap).then(()=>{historyStack.push(JSON.stringify(projectSnapshot()));say('پروژه بازیابی‌شده از ذخیره خودکار بارگذاری شد.')})}}else pushHistory()}catch(e){say('بازیابی خودکار در دسترس نبود.')}
+ 
+
+ /* AFTER RYU LEARNING + COMMUNITY HUB */
+ const hub=$('#hubModal'),hubContent=$('#hubContent');
+ const tutorials=[
+  ['start','شروع پروژه','از ساخت پروژه تا واردکردن فایل و آماده‌سازی صحنه',['از دکمهٔ پروژه جدید استفاده کن و نام پروژه را مشخص کن.','تصویر یا ویدیوی اصلی را از ورود فایل انتخاب کن.','ابعاد و کیفیت خروجی را متناسب با پروژه تعیین کن.','پروژه را با فرمت .afterryu ذخیره کن.'],'تمرین: یک تصویر وارد کن، پروژه را ذخیره و دوباره باز کن.'],
+  ['separate','جداسازی اجزای مانگا','آماده‌سازی اجزای قابل انیمیت به صورت لایه‌های جدا',['در نرم‌افزار تصویر، مو، چشم‌ها، دهان، صورت و بدن را روی لایه‌های مستقل جدا کن.','برای هر بخش پس‌زمینهٔ شفاف نگه دار و به صورت PNG خروجی بگیر.','هر PNG را از بخش لایه‌های اجزای مانگا وارد کن.','نام واضح برای هر جزء بگذار و ترتیب جلو/عقب را تنظیم کن.'],'تمرین: فقط مو و چشم‌ها را جدا کن و در صحنه حرکت بده.'],
+  ['rig','ساخت Rig','مفهوم اتصال اجزا و آماده‌سازی حرکت هماهنگ',['برای شروع، اجزای مستقل و نقاط چرخش مناسب تعیین کن.','نقطهٔ چرخش هر بخش را نزدیک مفصل یا ریشهٔ حرکت قرار بده.','برای حرکت‌های هماهنگ، تغییرات بخش‌های مرتبط را در زمان‌های یکسان ثبت کن.','پس از تست، حرکت را با پیش‌نمایش بررسی کن.'],'توجه: سیستم استخوان‌بندی و والد/فرزند کامل هنوز در حال توسعه است؛ این راهنما فعلاً روش آماده‌سازی و حرکت لایه‌ها را آموزش می‌دهد.'],
+  ['keyframes','کی‌فریم','ثبت وضعیت اجزا در زمان‌های مختلف',['پخش را متوقف و نشانگر زمان را روی نقطهٔ شروع قرار بده.','لایهٔ موردنظر را انتخاب و موقعیت، چرخش، مقیاس و شفافیت را تنظیم کن.','ثبت کی‌فریم را بزن.','زمان را جلو ببر، وضعیت جدید بده و کی‌فریم دوم را ثبت کن.','پخش کن و نرمی حرکت را تنظیم کن.'],'تمرین: برای یک لایه دو کی‌فریم با چرخش ملایم بساز.'],
+  ['effects','افکت‌گذاری','استفادهٔ سنجیده از جلوه‌های بصری',['یک تصویر وارد کن تا افکت‌ها روی پیش‌نمایش دیده شوند.','افکت مناسب صحنه را انتخاب کن؛ چند افکت را هم‌زمان با احتیاط ترکیب کن.','شدت حرکت و شفافیت را تنظیم کن.','پیش‌نمایش را در اندازهٔ واقعی بررسی کن.'],'تمرین: یک افکت نور و یک افکت انرژی را مقایسه کن.'],
+  ['amv','تدوین AMV','ساخت ویدیوی موسیقی‌محور',['کلیپ‌های منبع را از قبل آماده کن و بخش‌های موردنیاز را انتخاب کن.','ضرب‌آهنگ موسیقی را برای نقاط برش علامت‌گذاری کن.','ترتیب نماها و تغییر سرعت را با ریتم هماهنگ کن.','رنگ و افکت‌ها را بین نماها یکدست نگه دار.'],'محدودیت فعلی: تایم‌لاین چندترکه و تدوین کامل صدا هنوز پیاده‌سازی نشده است.'],
+  ['export','خروجی گرفتن','خروجی گرفتن و نگهداری پروژه',['کیفیت خروجی را از تنظیمات انتخاب کن.','برای ادامهٔ ویرایش، فایل .afterryu را ذخیره کن.','برای پیش‌نمایش ویدیو از خروجی موجود استفاده کن.','فایل خروجی را در دستگاه پخش و بررسی کن.'],'در نسخهٔ فعلی خروجی ویدیویی WebM است؛ MP4 و صف رندر حرفه‌ای هنوز آماده نیستند.']
+ ];
+ const guideExtra=[
+ ['راهنمای ابزارها','انتخاب: انتخاب بخش برای تنظیم. برش، قلم، ماسک و متن در رابط فعلی دیده می‌شوند اما عملکرد کامل آن‌ها هنوز پیاده‌سازی نشده است.'],
+ ['میانبرهای قابل مشاهده','Ctrl/⌘ + S: ذخیره پروژه · Ctrl/⌘ + O: بازکردن پروژه · Ctrl/⌘ + Z: بازگشت · Ctrl/⌘ + Shift + Z: انجام دوباره · Space: پخش/توقف'],
+ ['رفع خطا','اگر فایل باز نمی‌شود، فرمت PNG/JPG/MP4/WebM را بررسی کن. اگر ذخیره خودکار جا نشد، از ذخیره دستی استفاده کن. اگر پیش‌نمایش کند است، رزولوشن تصویر را کاهش بده و تب‌های اضافی را ببند.']
+ ];
+ const presets=[{id:'manga-glow',name:'Manga Glow',desc:'درخشش بنفش برای پنل‌های مانگا'},{id:'electric-aura',name:'Electric Aura',desc:'حال‌وهوای انرژی الکتریکی'},{id:'soft-motion',name:'Soft Motion',desc:'حرکت آرام برای اجزای چهره'},{id:'amv-cinematic',name:'AMV Cinematic',desc:'ظاهر سینمایی برای تدوین'}];
+ let hubPage='learn';
+ function safeText(v){return String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+ function openHub(page){hubPage=page;hub.classList.add('open');renderHub();document.body.style.overflow='hidden'}
+ function closeHub(){hub.classList.remove('open');document.body.style.overflow=''}
+ function renderHub(){
+  const titles={learn:'آموزش و راهنمای Afterryu',community:'انجمن کاربران',presets:'امتیازدهی به پریست‌ها',report:'گزارش محتوای نامناسب',support:'مرکز پشتیبانی',plans:'نسخه رایگان و حرفه‌ای'};$('#hubTitle').textContent=titles[hubPage]||'مرکز Afterryu';
+  if(hubPage==='learn'){
+   hubContent.innerHTML='<div class="hub-notice">آموزش‌ها برای نسخهٔ فعلی نوشته شده‌اند. مواردی که هنوز ساخته نشده‌اند، صریحاً مشخص شده‌اند.</div><div class="hub-grid">'+tutorials.map(t=>'<article class="hub-card"><span class="hub-tag">راهنمای گام‌به‌گام</span><h3>'+t[1]+'</h3><p>'+t[2]+'</p><button data-tutorial="'+t[0]+'">شروع آموزش ←</button></article>').join('')+'</div><h3>راهنمای ابزارها و رفع خطا</h3><div class="hub-grid">'+guideExtra.map(x=>'<article class="hub-card"><h3>'+x[0]+'</h3><p>'+x[1]+'</p></article>').join('')+'</div><h3>پروژه تمرینی آماده</h3><article class="hub-card"><h3>تمرین حرکت مو و چشم</h3><p>یک تصویر با پس‌زمینهٔ شفاف، دو لایهٔ PNG (مو و چشم) و دو کی‌فریم برای هر لایه آماده کن. هدف، تمرین ترتیب لایه، نقطهٔ چرخش و نرمی حرکت است.</p><button data-tutorial="separate">راهنمای شروع تمرین</button></article>';
+   hubContent.querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>renderTutorial(b.dataset.tutorial));
+  }else if(hubPage==='community'){
+   const posts=JSON.parse(localStorage.getItem('afterryu-community')||'[]');
+   hubContent.innerHTML='<div class="hub-notice">انجمن فعلاً روی همین دستگاه و مرورگر به شکل آزمایشی کار می‌کند؛ ارسال عمومی و حساب کاربری سروری هنوز متصل نیست.</div><form id="communityForm"><label>عنوان پست</label><input id="postTitle" maxlength="70" required placeholder="مثلاً اولین انیمیشن مانگای من"><label>متن پست</label><textarea id="postBody" maxlength="600" required placeholder="تجربه یا پرسشت را بنویس..."></textarea><button class="primary">ثبت محلی پست</button></form><h3>گفتگوهای این دستگاه</h3>'+(posts.length?posts.slice().reverse().map(p=>'<article class="hub-post"><b>'+safeText(p.title)+'</b><p>'+safeText(p.body)+'</p><small class="hub-muted">'+new Date(p.time).toLocaleString('fa-IR')+'</small></article>').join(''):'<p class="hub-muted">هنوز پستی ثبت نشده است.</p>');
+   $('#communityForm').onsubmit=e=>{e.preventDefault();posts.push({title:$('#postTitle').value.trim(),body:$('#postBody').value.trim(),time:Date.now()});localStorage.setItem('afterryu-community',JSON.stringify(posts.slice(-50)));renderHub()};
+  }else if(hubPage==='presets'){
+   const ratings=JSON.parse(localStorage.getItem('afterryu-ratings')||'{}');
+   hubContent.innerHTML='<div class="hub-notice">امتیازها فعلاً محلی و آزمایشی هستند و بین کاربران همگام نمی‌شوند. این موارد نمونهٔ پریست‌اند، نه فایل‌های پریست قابل نصب.</div><div class="hub-grid">'+presets.map(p=>{const r=ratings[p.id]||{sum:0,count:0,mine:0};return '<article class="hub-card"><h3>'+p.name+'</h3><p>'+p.desc+'</p><div class="hub-muted">میانگین: '+(r.count?(r.sum/r.count).toFixed(1):'بدون امتیاز')+' از ۵ · '+r.count+' رأی</div><div class="hub-rating" aria-label="امتیاز دادن به '+p.name+'">'+[1,2,3,4,5].map(n=>'<button data-rate="'+p.id+'" data-value="'+n+'" aria-label="'+n+' ستاره">'+(n<=(r.mine||0)?'★':'☆')+'</button>').join('')+'</div></article>'}).join('')+'</div>';
+   hubContent.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{const all=JSON.parse(localStorage.getItem('afterryu-ratings')||'{}'),id=b.dataset.rate,n=Number(b.dataset.value),r=all[id]||{sum:0,count:0,mine:0};if(r.mine){r.sum-=r.mine}else r.count++;r.sum+=n;r.mine=n;all[id]=r;localStorage.setItem('afterryu-ratings',JSON.stringify(all));renderHub()});
+  }else if(hubPage==='report'){
+   hubContent.innerHTML='<div class="hub-notice">این فرم ثبت گزارش محلی و نمایشی است. گزارش به مدیر یا سرور ارسال نمی‌شود. اطلاعات شخصی یا رمز عبور وارد نکن.</div><form id="reportForm"><label>نوع تخلف</label><select id="reportType"><option>محتوای نامناسب</option><option>آزار یا توهین</option><option>اسپم یا تبلیغ</option><option>نقض حقوق سازنده</option><option>سایر</option></select><label>شناسه یا عنوان محتوا (اختیاری)</label><input id="reportTarget" maxlength="100" placeholder="نام پست یا پریست"><label>توضیح کوتاه</label><textarea id="reportReason" maxlength="500" required placeholder="دلیل گزارش را بدون اطلاعات شخصی شرح بده"></textarea><button class="primary">ثبت گزارش آزمایشی</button></form><div id="reportStatus" class="hub-muted"></div>';
+   $('#reportForm').onsubmit=e=>{e.preventDefault();const reports=JSON.parse(localStorage.getItem('afterryu-reports')||'[]');reports.push({type:$('#reportType').value,target:$('#reportTarget').value,reason:$('#reportReason').value,time:Date.now()});localStorage.setItem('afterryu-reports',JSON.stringify(reports.slice(-30)));$('#reportStatus').textContent='گزارش در همین مرورگر ذخیره شد؛ برای بررسی انسانی ارسال نشده است.';$('#reportForm').reset()};
+  }else if(hubPage==='support'){
+   hubContent.innerHTML='<div class="hub-notice">پشتیبانی آنلاین و تیکت سروری هنوز راه‌اندازی نشده است. این فرم فقط پیش‌نویس محلی می‌سازد.</div><form id="supportForm"><label>موضوع</label><select id="supportTopic"><option>مشکل فنی</option><option>آموزش و راهنمایی</option><option>پیشنهاد قابلیت</option><option>گزارش باگ</option></select><label>شرح مشکل یا درخواست</label><textarea id="supportBody" maxlength="1000" required placeholder="مراحل رخداد و پیام خطا را بنویس..."></textarea><button class="primary">ساخت پیش‌نویس پشتیبانی</button></form><div id="supportStatus" class="hub-muted"></div>';
+   $('#supportForm').onsubmit=e=>{e.preventDefault();const draft='موضوع: '+$('#supportTopic').value+'\n\n'+$('#supportBody').value;try{localStorage.setItem('afterryu-support-draft',draft)}catch(e){}$('#supportStatus').textContent='پیش‌نویس روی همین دستگاه ذخیره شد. هنوز به تیم پشتیبانی ارسال نشده است.'};
+  }else if(hubPage==='plans'){
+   hubContent.innerHTML='<div class="hub-notice">این جدول پیشنهاد شفاف امکانات است؛ پرداخت، اشتراک و قفل‌گذاری پلن‌ها هنوز ساخته نشده‌اند. فعلاً همهٔ قابلیت‌های موجود در نسخهٔ آزمایشی قابل استفاده‌اند.</div><div class="hub-grid"><article class="hub-card"><span class="hub-tag">رایگان</span><h3>شروع و یادگیری</h3><p>برای تمرین و ساخت پروژه‌های شخصی</p><ul class="hub-steps"><li>ورود تصویر و ویدیو</li><li>ابزارهای پایهٔ حرکت و افکت موجود</li><li>ذخیره و بازکردن پروژه</li><li>آموزش‌های درون‌برنامه‌ای</li><li>خروجی WebM فعلی</li></ul></article><article class="hub-card"><span class="hub-tag">حرفه‌ای · طرح پیشنهادی</span><h3>برای تولیدکنندگان محتوا</h3><p>امکاناتی که در صورت توسعهٔ واقعی می‌توانند در پلن حرفه‌ای قرار بگیرند</p><ul class="hub-steps"><li>Rig و گراف ادیتور پیشرفته</li><li>تایم‌لاین چندترکه و ابزارهای کامل تدوین</li><li>خروجی MP4 و صف رندر</li><li>فضای ابری و تاریخچهٔ نسخه‌ها</li><li>پریست‌ها و امکانات تیمی بیشتر</li></ul><p class="hub-muted">هیچ پرداخت یا اشتراکی در حال حاضر فعال نیست.</p></article></div>';
+  }
+ }
+ function renderTutorial(id){const t=tutorials.find(x=>x[0]===id);if(!t)return;hubContent.innerHTML='<button id="backLearn">← بازگشت به آموزش‌ها</button><span class="hub-tag">آموزش Afterryu</span><h2>'+t[1]+'</h2><p class="hub-muted">'+t[2]+'</p><ol class="hub-steps">'+t[3].map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="hub-notice">'+t[4]+'</div><button class="primary" id="tutorialDone">متوجه شدم</button>';$('#backLearn').onclick=()=>openHub('learn');$('#tutorialDone').onclick=()=>openHub('learn')}
+ $('.hub-nav [data-hub]').forEach(b=>b.addEventListener('click',()=>openHub(b.dataset.hub)));
+ $('#hubClose').onclick=closeHub;hub.addEventListener('click',e=>{if(e.target===hub)closeHub()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hub.classList.contains('open'))closeHub()});
  
  applyLang();draw();
 })();
