@@ -1,7 +1,7 @@
 # Afterryu — Technical Architecture
 
 ## Current state
-The current prototype is a single-page HTML/CSS/JavaScript application. It renders a 1280×720 canvas in the browser, keeps most state in one closure, and uses local browser storage for recovery and demo community data. The Supabase project has a separate, namespaced Afterryu backend foundation; existing unrelated tables are left untouched.
+The current prototype is a single-page HTML/CSS/JavaScript application. It renders a 1280×720 canvas in the browser and keeps most editor state in one closure. Supabase JS is loaded from a pinned CDN release; the browser client uses the publishable key and anonymous Auth. Cloud project snapshots, moderated post submissions, per-user ratings, private reports, and support tickets use namespaced Supabase tables with RLS. Existing unrelated tables are left untouched.
 
 ## Target architecture
 - Client shell: TypeScript + Vite, accessible component system, Persian/English localization, responsive workspaces.
